@@ -636,8 +636,10 @@ function start(DATA) {
     document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
   });
   render();
-  if (DATA.live && PAGE === 'ipd') {
-    loadBeds().then(({ wards, at }) => {
+  // ผู้ป่วยในขณะนี้: ดึงสดทุกครั้ง (ข้อมูลส่วนอื่นใช้ชุดที่เก็บไว้ทั้งวัน)
+  if (PAGE === 'ipd') {
+    DataStore.beds().then(({ wards, at }) => {
+      if (!wards.length) return;
       bedNow = currentBed(wards);
       bedAt = at;
       render();
@@ -646,76 +648,6 @@ function start(DATA) {
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
 }
 
-/* ---------- live data from the HosXP Statistics API ---------- */
-const HCODE = '11068';
-const API = 'https://app101.moph.go.th:3006/api/';
-const EP = { opd: 'statistics/opd-daily', ipd: 'statistics/ipd-census', er: 'statistics/er', refer: 'statistics/refer', dental: 'statistics/dental',
-  demo: 'statistics/opd-demographics', ins: 'statistics/opd-insurance', dept: 'statistics/opd-dept', hourly: 'statistics/hourly-load',
-  erdx: 'statistics/er-diagnosis', revisit: 'statistics/er-revisit', wards: 'statistics/ipd-ward-census', dproc: 'statistics/dental-procedure' };
-const G_UC = new Set(['89','90','71','73','74','76','81','82','87','88','75','80','V1','V5','35','TE','NN','X1','X2','Y1','Y2','PC','T1','14','FS','30']);
-const G_CS = new Set(['O1','O2','O3','O4','O5','26','UO']), G_SS = new Set(['S1','S2','S3','S6','S8','S9','08','44','09']);
-const G_LG = new Set(['L1','L2','L3','L5','L6','L9','34','B4']), G_SP = new Set(['10','11','12','13','23','MM','AS','E2']);
-const grp = (c) => G_UC.has(c) ? 0 : G_CS.has(c) ? 1 : G_SS.has(c) ? 2 : G_LG.has(c) ? 3 : G_SP.has(c) ? 4 : 5;
-const num = (v) => { const x = parseFloat(v); return isNaN(x) ? 0 : x; };
-const optionalNum = (v) => v == null || v === '' ? null : num(v);
-const d10 = (s) => String(s || '').slice(0, 10);
-
-async function getJSON(path) {
-  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 45000);
-  try {
-    const r = await fetch(API + path, { credentials: 'omit', signal: ctl.signal });
-    if (!r.ok) throw new Error(path + ' HTTP ' + r.status);
-    const j = await r.json();
-    if (j && j.success === false) throw new Error(path + ' ' + (j.message || 'error'));
-    return Array.isArray(j.data) ? j.data : [];
-  } finally { clearTimeout(to); }
-}
-
-async function loadBeds() {
-  const wards = await getJSON('analytics/bed-ward-summary?province_code=45&group_by=ward&hospital_code=' + HCODE).catch(() => []);
-  return {
-    wards: wards.map((w) => ({ ward: w.ward, name: w.ward_name, grp: w.ward_gr_name, beds: num(w.bed_raw_count), occ: num(w.bed_occupied) })),
-    at: new Date(),
-  };
-}
-
-async function loadLive() {
-  const q = '?hcode=' + HCODE + '&days=90&limit=10000';
-  const NEED = { opd: ['opd', 'ins', 'demo', 'dept', 'hourly', 'refer'], er: ['opd', 'er', 'erdx', 'revisit', 'hourly'], dn: ['opd', 'dental', 'dproc', 'hourly'],
-    ipd: ['opd', 'ipd', 'wards', 'refer'], hd: ['opd', 'dept'], ttm: ['opd', 'dept'], pt: ['opd', 'dept'] };
-  const keys = Object.keys(EP).filter((k) => (NEED[PAGE_ID] || Object.keys(EP)).includes(k));
-  const got = await Promise.all(keys.map((k) => getJSON(EP[k] + q)));
-  const R = {}; Object.keys(EP).forEach((k) => (R[k] = [])); keys.forEach((k, i) => (R[k] = got[i]));
-  const now = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19) + '+07:00';
-  const D = { fetched: now, hcode: HCODE, live: true };
-  D.opd = R.opd.map((x) => [d10(x.visit_date), num(x.total_vn), num(x.appointment_vn), num(x.walk_in_vn), optionalNum(x.total_income)]);
-  D.ipd = R.ipd.map((x) => [d10(x.census_date), num(x.admission_count), num(x.discharge_count), num(x.remaining_eod)]);
-  D.triage = {}; D.er = R.er.map((x) => { const lv = x.er_emergency_level_id || '0'; D.triage[lv] = x.triage_name; return [d10(x.visit_date), lv, num(x.er_visits)]; });
-  D.refer = R.refer.map((x) => [d10(x.refer_date), x.refer_type, x.refer_zone, num(x.person_count)]);
-  D.dental = R.dental.map((x) => [d10(x.visit_date), num(x.total_vn), optionalNum(x.new_patients)]);
-  D.demo = R.demo.filter((x) => x.sex === 'M' || x.sex === 'F').map((x) => [d10(x.visit_date), x.sex, x.age_group, num(x.total_vn)]);
-  D.pttype = {}; D.ins = R.ins.map((x) => { D.pttype[x.pttype] = [x.pttype_name, grp(x.pttype)]; return [d10(x.visit_date), x.pttype, num(x.total_vn)]; });
-  D.dept = R.dept.map((x) => [d10(x.visit_date), x.dept_name || 'ไม่ระบุ', num(x.total_vn), num(x.total_hn), num(x.walk_in_vn), num(x.total_income), num(x.admit_count)]);
-  D.hourly = R.hourly.map((x) => [d10(x.visit_date), x.series, parseInt(x.hour_of_day, 10), num(x.total_vn)]);
-  D.chapters = {}; D.erdx = R.erdx.map((x) => { D.chapters[x.icd10_chapter] = x.chapter_name; return [d10(x.visit_date), x.icd10_chapter, num(x.visit_count)]; });
-  D.revisit = R.revisit.map((x) => [d10(x.visit_date), num(x.total_er_visits), num(x.revisit_er_count)]);
-  D.wards = R.wards.map((x) => [d10(x.census_date), x.ward_name, num(x.admission_count), num(x.discharge_count), num(x.remaining_count)]);
-  D.dproc = R.dproc.map((x) => [d10(x.visit_date), x.dtm_group_name, num(x.procedure_count)]);
-  const maxU = (rows) => rows.reduce((m, x) => (x.updated_at && x.updated_at > m ? x.updated_at : m), '') || null;
-  D.updated = { 'opd-dept': maxU(R.dept), er: maxU(R.er), dental: maxU(R.dental), refer: maxU(R.refer), 'ipd-census': maxU(R.ipd), 'hourly-load': maxU(R.hourly) };
-  if (!D.opd.length) throw new Error('API returned no OPD rows');
-  return D;
-}
-
-document.getElementById('reloadBtn').addEventListener('click', () => location.reload());
-const badge = document.getElementById('srcBadge');
-loadLive().then((D) => {
-  badge.textContent = 'ข้อมูลสดจาก API';
-  start(D);
-}).catch((err) => {
-  badge.className = 'badge off';
-  badge.textContent = 'เชื่อมต่อ API ไม่ได้ · แสดงข้อมูลสำรองที่บันทึกไว้';
-  badge.title = String(err && err.message || err);
-  fetch('data/snapshot.json').then((r) => r.json()).then(start).catch(() => { document.getElementById('lede').textContent = 'โหลดข้อมูลไม่สำเร็จ'; });
-});
+/* ---------- โหลดข้อมูล: ดู assets/js/store.js (โหลดครั้งเดียว ใช้ทั้งวัน) ---------- */
+DataStore.boot({ onData: start, onFail: () => { document.getElementById('lede').textContent = 'โหลดข้อมูลไม่สำเร็จ ลองกด “โหลดข้อมูลใหม่”'; } });
 }

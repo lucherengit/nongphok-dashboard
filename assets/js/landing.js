@@ -1,5 +1,5 @@
 {
-const API = 'https://app101.moph.go.th:3006/api/', HCODE = '11068', IPD_BEDS = 30;
+const IPD_BEDS = 30;
 const $ = (id) => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
 const fmt = (v, d = 0) => v == null || isNaN(v) ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -28,36 +28,12 @@ const DEPTS = [
   { k: 'pt', name: 'กายภาพบำบัด', ic: 'PT', c: 'var(--s2)', u: 'ครั้ง', d: 'งานกายภาพบำบัด', m: /กายภาพ/ },
 ];
 
-async function getJSON(path) {
-  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 45000);
-  try {
-    const r = await fetch(API + path, { credentials: 'omit', signal: ctl.signal });
-    if (!r.ok) throw new Error(path + ' HTTP ' + r.status);
-    const j = await r.json(); if (j && j.success === false) throw new Error(j.message || 'error');
-    return Array.isArray(j.data) ? j.data : [];
-  } finally { clearTimeout(to); }
-}
-
-// ข้อมูลของหน้าภาพรวม: opd [วันที่, ครั้ง, รายได้], er/dn [วันที่, ครั้ง], ipd [วันที่, คงพยาบาล, รับใหม่], dept [วันที่, จุดบริการ, ครั้ง, รายได้]
-async function loadLive() {
-  const q = '?hcode=' + HCODE + '&days=90&limit=10000';
-  const [opd, er, dn, ipd, dept, beds] = await Promise.all(['statistics/opd-daily', 'statistics/er', 'statistics/dental', 'statistics/ipd-census', 'statistics/opd-dept'].map((p) => getJSON(p + q)).concat([getJSON('analytics/bed-ward-summary?province_code=45&group_by=ward&hospital_code=' + HCODE).catch(() => [])]));
-  const sum = (rows, dk, vk) => { const m = {}; rows.forEach((x) => { const d = d10(x[dk]); m[d] = (m[d] || 0) + num(x[vk]); }); return Object.entries(m).sort(); };
-  const D = { fetched: new Date().toISOString(), live: true };
-  D.opd = opd.map((x) => [d10(x.visit_date), num(x.total_vn), x.total_income == null || x.total_income === '' ? null : num(x.total_income)]).sort();
-  D.er = sum(er, 'visit_date', 'er_visits'); D.dn = sum(dn, 'visit_date', 'total_vn');
-  D.ipd = ipd.map((x) => [d10(x.census_date), num(x.remaining_eod), num(x.admission_count)]).sort();
-  D.dept = dept.map((x) => [d10(x.visit_date), x.dept_name || 'ไม่ระบุ', num(x.total_vn), num(x.total_income)]);
-  D.beds = beds.map((w) => ({ name: w.ward_name, grp: w.ward_gr_name, beds: num(w.bed_raw_count), occ: num(w.bed_occupied) }));
-  if (!D.opd.length) throw new Error('no data');
-  return D;
-}
-
-// แปลงไฟล์ data/snapshot.json (รูปแบบเดียวกับที่หน้าแผนกใช้) เป็นข้อมูลของหน้าภาพรวม
+// แปลงข้อมูลจาก DataStore (รูปแบบเดียวกับ data/snapshot.json) เป็นข้อมูลของหน้าภาพรวม:
+// opd [วันที่, ครั้ง, รายได้], er/dn [วันที่, ครั้ง], ipd [วันที่, คงพยาบาล, รับใหม่], dept [วันที่, จุดบริการ, ครั้ง, รายได้]
 function fromSnapshot(S) {
   const sum = (rows, vi) => { const m = {}; rows.forEach((r) => (m[r[0]] = (m[r[0]] || 0) + (+r[vi] || 0))); return Object.entries(m).sort(); };
   return {
-    fetched: S.fetched, live: false,
+    fetched: S.fetched, bedsAt: S.bedsAt || S.fetched,
     opd: S.opd.map((r) => [r[0], r[1], r[4] == null ? null : r[4]]).sort(), er: sum(S.er, 2), dn: sum(S.dental, 1),
     ipd: S.ipd.map((r) => [r[0], r[3], r[1]]).sort(),
     dept: S.dept.map((r) => [r[0], r[1], r[2], r[5] || 0]),
@@ -127,7 +103,7 @@ function start(D) {
       if (sub) d.appendChild(el('div', 's', sub)); now.appendChild(d);
     };
     const ip = (D.beds || []).find((w) => /ผู้ป่วยใน/.test(w.name) && w.grp !== 'other');
-    if (ip) item('ผู้ป่วยในขณะนี้', fmt(ip.occ), 'ราย', 'อัตราครองเตียง ' + (ip.occ / IPD_BEDS * 100).toFixed(1) + '% ของ ' + IPD_BEDS + ' เตียง · ' + new Date(D.fetched).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' }) + ' น.', ip.occ / IPD_BEDS * 100);
+    if (ip) item('ผู้ป่วยในขณะนี้', fmt(ip.occ), 'ราย', 'อัตราครองเตียง ' + (ip.occ / IPD_BEDS * 100).toFixed(1) + '% ของ ' + IPD_BEDS + ' เตียง · ' + new Date(D.bedsAt).toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' }) + ' น.', ip.occ / IPD_BEDS * 100);
     const cover = (a) => (!single && a.n < n ? 'มีข้อมูล ' + a.n + ' จาก ' + n + ' วัน' : '');
     const o = agg(series.opd, s, e), er = agg(series.er, s, e), inc = agg(income, s, e);
     const incVisits = agg(new Map(opdRows.filter((r) => income.has(r[0])).map((r) => [r[0], r[1]])), s, e);
@@ -197,10 +173,14 @@ function start(D) {
 }
 
 $('themeBtn').addEventListener('click', () => { const cur = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark'); });
-const badge = $('srcBadge'); let redraw = null;
-loadLive().then((D) => { badge.textContent = 'ข้อมูลสด'; redraw = start(D); }).catch((err) => {
-  badge.className = 'badge off'; badge.textContent = 'เชื่อมต่อระบบไม่ได้ · แสดงข้อมูลที่บันทึกไว้'; badge.title = String(err && err.message || err);
-  fetch('data/snapshot.json').then((r) => r.json()).then((S) => { redraw = start(fromSnapshot(S)); }).catch(() => { $('lede').textContent = 'โหลดข้อมูลไม่สำเร็จ'; });
+let redraw = null;
+DataStore.boot({
+  onData: (S) => {
+    const D = fromSnapshot(S); redraw = start(D);
+    // ผู้ป่วยในขณะนี้: ดึงสดทุกครั้ง
+    DataStore.beds().then(({ wards, at }) => { if (wards.length) { D.beds = wards; D.bedsAt = at.toISOString(); redraw(); } });
+  },
+  onFail: () => { $('lede').textContent = 'โหลดข้อมูลไม่สำเร็จ ลองกด “โหลดข้อมูลใหม่”'; },
 });
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (redraw) redraw(); }, 150); });
 }
