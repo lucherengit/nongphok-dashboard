@@ -22,14 +22,14 @@ assets/js/dashboard.js       โหลดข้อมูล คำนวณ แ�
 data/snapshot.json           ข้อมูลสำรอง 90 วัน ใช้เมื่อเชื่อมต่อ API ไม่ได้
 data/history/YYYY-MM.json    ข้อมูลรายวันสะสม (เก็บเกิน 90 วันที่ API ให้)
 tools/update_snapshot.py     สคริปต์ดึงข้อมูลมาเขียน data/
-.github/workflows/           งานอัตโนมัติ: ดึงข้อมูลทุกวัน 08:45 น.
+.github/workflows/           งานดึงข้อมูลบน GitHub (ปิดอัตโนมัติไว้ เพราะเซิร์ฟเวอร์ GitHub เชื่อมต่อ API ไม่ได้)
 ```
 
 ## แก้ไขและทดสอบในเครื่อง
 
 ```bash
 python3 -m http.server 8000      # แล้วเปิด http://localhost:8000
-python3 tools/update_snapshot.py --archive   # อัปเดตข้อมูลสำรองเอง
+python3 tools/update_snapshot.py --archive   # อัปเดตข้อมูลสำรองและข้อมูลสะสม แล้ว git commit + push
 ```
 
 ต้องเปิดผ่าน http (ไม่ใช่ดับเบิลคลิกไฟล์) เพราะข้อมูลสำรองโหลดด้วย fetch
