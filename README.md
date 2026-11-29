@@ -43,3 +43,16 @@ python3 tools/update_snapshot.py --archive   # อัปเดตข้อมู
 - วันที่ยอดรวมขาด เติมยอดผู้ป่วยนอก ห้องฉุกเฉิน ทันตกรรม จากสถิติรายชั่วโมง (hourly-load) และแสดงเครื่องหมาย ≈
 - อัตราครองเตียง = ผู้ป่วยคงพยาบาลสิ้นวัน ÷ 30 เตียงผู้ป่วยใน
 - ข้อมูลเป็นตัวเลขสรุปรายวัน ไม่มีข้อมูลระบุตัวผู้ป่วย
+
+## ติดตั้งบน VPS (CloudPanel)
+
+1. CloudPanel → Sites → Add Site → **Create a Static HTML Site** (เช่น `dashboard.example.go.th`) และชี้ DNS มาที่ VPS
+2. SSH ด้วย Site User ของ site นั้น แล้วรัน
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/lucherengit/nongphok-dashboard/main/tools/setup_vps.sh | bash -s -- dashboard.example.go.th
+   ```
+   สคริปต์จะ clone โค้ด ทดสอบการเชื่อมต่อ API ดึงข้อมูลครั้งแรก และบอกค่าที่ต้องใส่ในขั้นถัดไป
+3. ใส่ Cron Job (`tools/daily_update.sh` ทุกวัน 08:45 น.) และบรรทัด Vhost ตามที่สคริปต์แสดง แล้วออกใบรับรอง Let's Encrypt
+4. log ของงานรายวันอยู่ที่ `~/logs/nongphok-update.log`
+
+เมื่อแก้ CSS/JS ให้เพิ่มเลข `?v=` ในไฟล์ HTML (เช่น `?v=1` → `?v=2`) เพื่อให้เบราว์เซอร์โหลดไฟล์ใหม่
