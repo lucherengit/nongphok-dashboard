@@ -7,7 +7,7 @@
 """
 import os, re
 
-VERSION = "7"
+VERSION = "8"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = lambda p: open(os.path.join(ROOT, "templates", p), encoding="utf-8").read()
 

@@ -586,7 +586,7 @@ function start(DATA) {
       insurance(s, e);
       HP = { id: 'opdHour', series: 'opd', name: 'ผู้ป่วยนอก', excl: ' (ไม่รวม ER และทันตกรรม)' }; hours(s, e);
       pyramid(s, e);
-      hbar($('dept'), topN(DATA.dept, s, e, 1, 2, 10), { aria: 'แผนภูมิแท่งครั้งบริการตามแผนก', label: (r) => r[0].length > 30 ? r[0].slice(0, 30) + '…' : r[0], tipTitle: (r) => r[0], value: (r) => r[1], valueText: (r) => fmt(r[1]), color: () => 'var(--s3)', tip: (r, c) => [{ c, l: 'ครั้งบริการ', v: fmt(r[1]) }] });
+      hbar($('dept'), topN(DATA.dept.map((r) => [r[0], deptName(r[1]), r[2]]), s, e, 1, 2, 10), { aria: 'แผนภูมิแท่งครั้งบริการตามแผนก', label: (r) => r[0].length > 30 ? r[0].slice(0, 30) + '…' : r[0], tipTitle: (r) => r[0], value: (r) => r[1], valueText: (r) => fmt(r[1]), color: () => 'var(--s3)', tip: (r, c) => [{ c, l: 'ครั้งบริการ', v: fmt(r[1]) }] });
       const O = idx(DATA.opd);
       tableFill('opdTable', ['วันที่', 'รวม', 'มาตามนัด', 'walk-in', 'รายได้ (บาท)'], days.map((d) => { const o = O.get(d); return [thDay(d), o ? pre(EST.opd, d) + fmt(o[1]) : '—', o && o[2] != null ? fmt(o[2]) : '—', o && o[3] != null ? fmt(o[3]) : '—', o && o[4] != null ? fmt(o[4]) : '—']; }), [1, 2, 3, 4]);
     }

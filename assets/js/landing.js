@@ -167,7 +167,7 @@ function start(D) {
 
     // รายได้แยกรายแผนก (จุดบริการผู้ป่วยนอก)
     const by = {}; let total = 0, visits = 0; const days = new Set();
-    deptRows.forEach((r) => { if (r[0] < s || r[0] > e) return; days.add(r[0]); const x = by[r[1]] || (by[r[1]] = { inc: 0, vn: 0 }); x.inc += r[3]; x.vn += r[2]; total += r[3]; visits += r[2]; });
+    deptRows.forEach((r) => { if (r[0] < s || r[0] > e) return; days.add(r[0]); const k = deptName(r[1]); const x = by[k] || (by[k] = { inc: 0, vn: 0 }); x.inc += r[3]; x.vn += r[2]; total += r[3]; visits += r[2]; });
     const rows = Object.entries(by).filter(([, x]) => x.inc > 0).sort((p, q) => q[1].inc - p[1].inc);
     const TOP = 10; const shownRows = rows.slice(0, TOP);
     if (rows.length > TOP) { const rest = rows.slice(TOP).reduce((acc, [, x]) => ({ inc: acc.inc + x.inc, vn: acc.vn + x.vn }), { inc: 0, vn: 0 }); shownRows.push(['อื่น ๆ (' + (rows.length - TOP) + ' จุดบริการ)', rest]); }
