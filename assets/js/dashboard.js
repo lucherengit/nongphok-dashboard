@@ -53,7 +53,6 @@ const PAGE_COLOR = { opd: 'var(--s1)', er: 'var(--tri-1)', dn: 'var(--s3)', ipd:
 function start(DATA) {
   const PAGE = PAGE_ID;
   for (const k of ['triage', 'pttype', 'chapters']) DATA[k] = DATA[k] || {};
-  DATA.beds = DATA.beds || { beds: 0 };
   const FETCH_DAY = DATA.fetched.slice(0, 10);
   const TODAY = FETCH_DAY;
   // statistics rows dated today are a snapshot taken before the day ended: keep them out of every count
@@ -78,8 +77,12 @@ function start(DATA) {
   const MIN = allDates[0];
   const LATEST = opdDates[opdDates.length - 1];
   const SYNC = utcToTh(DATA.updated && DATA.updated['opd-dept']);
-  const bedNow = (() => { const w = (DATA.bedsNow || []); const ip = w.find((x) => /ผู้ป่วยใน/.test(x.name) && x.grp !== 'other') || w.find((x) => x.ward === '01'); return ip ? { occ: ip.occ, others: w.filter((x) => x !== ip) } : null; })();
-  const BED_AT = DATA.bedsAt ? new Date(DATA.bedsAt) : new Date(DATA.fetched);
+  const currentBed = (wards = []) => {
+    const ip = wards.find((x) => /ผู้ป่วยใน/.test(x.name) && x.grp !== 'other') || wards.find((x) => x.ward === '01');
+    return ip ? { occ: ip.occ, others: wards.filter((x) => x !== ip) } : null;
+  };
+  let bedNow = currentBed(DATA.bedsNow);
+  let bedAt = new Date(DATA.bedsAt || DATA.fetched);
   // per-day completeness
   const opdD = perDay(DATA.opd, 1), insD = perDay(DATA.ins, 2), erD0 = perDay(DATA.er, 2), dnD = perDay(DATA.dental, 1), ipdSet = new Set(DATA.ipd.map((r) => r[0]));
   const lastIPD = DATA.ipd.reduce((m, r) => (r[0] > m ? r[0] : m), '');
@@ -95,14 +98,16 @@ function start(DATA) {
   const fetchedAt = new Date(DATA.fetched);
   $('fetched').textContent = fetchedAt.toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' น.';
 
+  // วันสุดท้ายของตัวเลือกช่วงวันที่: หน้าผู้ป่วยในใช้วันล่าสุดที่มีข้อมูลผู้ป่วยใน (มักส่งช้ากว่าแผนกอื่น 1 วัน)
+  const END = PAGE === 'ipd' && lastIPD ? lastIPD : LATEST;
   const PRESETS = [
-    { k: 'latest', l: 'วันล่าสุด (' + thDate(LATEST, { year: undefined }) + ')', r: () => [LATEST, LATEST] },
-    { k: '7', l: '7 วัน', r: () => [addDays(LATEST, -6), LATEST] },
-    { k: '30', l: '30 วัน', r: () => [addDays(LATEST, -29), LATEST] },
-    { k: '90', l: 'ทั้งหมด', r: () => [MIN, LATEST] },
+    { k: 'latest', l: 'วันล่าสุด (' + thDate(END, { year: undefined }) + ')', r: () => [END, END] },
+    { k: '7', l: '7 วัน', r: () => [addDays(END, -6), END] },
+    { k: '30', l: '30 วัน', r: () => [addDays(END, -29), END] },
+    { k: '90', l: 'ทั้งหมด', r: () => [MIN, END] },
   ];
-  let state = { s: LATEST, e: LATEST, k: 'latest' };
-  try { const saved = JSON.parse(localStorage.getItem('np-range4') || 'null'); if (saved && saved.s >= MIN && saved.e <= LATEST && saved.s <= saved.e) state = saved; } catch (e) {}
+  let state = { s: END, e: END, k: 'latest' };
+  try { const saved = JSON.parse(localStorage.getItem('np-range4') || 'null'); if (saved && saved.s >= MIN && saved.e <= END && saved.s <= saved.e) state = saved; } catch (e) {}
   if (state.k && state.k !== 'custom') { const p = PRESETS.find((x) => x.k === state.k); if (p) { const [s, e] = p.r(); state = { s, e, k: p.k }; } }
 
   const pres = $('presets');
@@ -112,7 +117,7 @@ function start(DATA) {
     pres.appendChild(b);
   }
   const ds = $('dStart'), de = $('dEnd');
-  for (const i of [ds, de]) { i.min = MIN; i.max = LATEST; }
+  for (const i of [ds, de]) { i.min = MIN; i.max = END; }
   const onDate = () => {
     if (!ds.value || !de.value || !ds.validity.valid || !de.validity.valid) return;
     let s = ds.value, e = de.value; if (s > e) [s, e] = [e, s];
@@ -129,6 +134,16 @@ function start(DATA) {
   const inR = (d, s, e) => d >= s && d <= e;
   const sumBy = (rows, s, e, idx) => rows.reduce((a, r) => a + (inR(r[0], s, e) ? +r[idx] || 0 : 0), 0);
   const daysWith = (rows, s, e) => new Set(rows.filter((r) => inR(r[0], s, e)).map((r) => r[0])).size;
+
+  function detailMetric(detail, totals, value, total, s, e) {
+    const rows = detail.filter((r) => inR(r[0], s, e) && r[value] != null);
+    const dates = new Set(rows.map((r) => r[0]));
+    return {
+      value: rows.length ? sumBy(rows, s, e, value) : null,
+      days: dates.size,
+      visits: sumBy(totals.filter((r) => dates.has(r[0])), s, e, total),
+    };
+  }
 
   function metrics(s, e) {
     const m = {};
@@ -149,10 +164,13 @@ function start(DATA) {
     m.refOut = m.refDays ? sumBy(DATA.refer.filter((r) => r[1] === 'out'), s, e, 3) : (m.opdDays ? 0 : null);
     m.dentDays = daysWith(DATA.dental, s, e);
     m.dental = m.dentDays ? sumBy(DATA.dental, s, e, 1) : null;
-    m.inc = m.opdDays ? sumBy(DATA.opd, s, e, 4) : null;
+    const income = detailMetric(DATA.opd, DATA.opd, 4, 1, s, e);
+    m.inc = income.value; m.incDays = income.days; m.incVisits = income.visits;
     m.nonU = sumBy(DATA.er.filter((r) => r[1] === '5'), s, e, 2);
-    m.dnNew = m.dentDays ? sumBy(DATA.dental, s, e, 2) : null;
-    m.proc = m.dentDays ? sumBy(DATA.dproc, s, e, 2) : null;
+    const newPatients = detailMetric(DATA.dental, DATA.dental, 2, 1, s, e);
+    m.dnNew = newPatients.value; m.dnNewDays = newPatients.days; m.dnNewVisits = newPatients.visits;
+    const procedures = detailMetric(DATA.dproc, DATA.dental, 2, 1, s, e);
+    m.proc = procedures.value; m.procDays = procedures.days; m.procVisits = procedures.visits;
     const rv = DATA.revisit.filter((r) => inR(r[0], s, e) && !EST.er.has(r[0]));
     m.rvT = rv.reduce((a, r) => a + r[1], 0); m.rvN = rv.reduce((a, r) => a + r[2], 0);
     return m;
@@ -169,7 +187,7 @@ function start(DATA) {
     if (ps < MIN) return null;
     return { label: 'ค่าเฉลี่ยต่อวันของช่วง ' + n + ' วันก่อนหน้า', m: metrics(ps, pe), perDay: true };
   }
-  const DAYS = { opd: 'opdDays', inc: 'opdDays', adm: 'ipdDays', dis: 'ipdDays', er: 'erDays', severe: 'erDays', refOut: 'refDays', dental: 'dentDays', dnNew: 'dentDays', proc: 'dentDays' };
+  const DAYS = { opd: 'opdDays', inc: 'incDays', adm: 'ipdDays', dis: 'ipdDays', er: 'erDays', severe: 'erDays', refOut: 'refDays', dental: 'dentDays', dnNew: 'dnNewDays', proc: 'procDays' };
   const rate = (m, k, perDay) => { if (m[k] == null) return null; if (!perDay || !DAYS[k]) return m[k]; const d = m[DAYS[k]]; return d ? m[k] / d : null; };
   const deltaText = (cur, base) => {
     if (cur == null || base == null || base === 0) return null;
@@ -187,7 +205,7 @@ function start(DATA) {
     if (occV != null) occNote = single ? 'ผู้ป่วยคงพยาบาลสิ้นวัน ' + fmt(m.census) + ' จาก ' + IPD_BEDS + ' เตียง' : 'คงพยาบาลเฉลี่ย ' + fmt(m.census, 1) + ' ราย/วัน จาก ' + IPD_BEDS + ' เตียง';
     else { const last = DATA.ipd.filter((r) => r[0] <= e).sort((a, b) => (a[0] < b[0] ? -1 : 1)).pop(); if (last) { occV = last[3] / IPD_BEDS * 100; occNote = 'ข้อมูล ณ ' + thDate(last[0]) + ' · คงพยาบาล ' + fmt(last[3]) + ' จาก ' + IPD_BEDS + ' เตียง'; } }
     if (occNote && m.occ != null) occNote += cover(m.ipdDays);
-    if (view.today && bedNow) { occV = bedNow.occ / IPD_BEDS * 100; occK = null; occLabel = 'อัตราครองเตียงขณะนี้ (IPD ' + IPD_BEDS + ' เตียง)'; occNote = 'ผู้ป่วยใน ' + fmt(bedNow.occ) + ' ราย จาก ' + IPD_BEDS + ' เตียง · ' + thTime(BED_AT) + (bedNow.others.length ? ' · ' + bedNow.others.map((w) => w.name + ' ' + fmt(w.occ) + '/' + fmt(w.beds)).join(' · ') : ''); }
+    if (view.today && bedNow) { occV = bedNow.occ / IPD_BEDS * 100; occK = null; occLabel = 'อัตราครองเตียงขณะนี้ (IPD ' + IPD_BEDS + ' เตียง)'; occNote = 'ผู้ป่วยใน ' + fmt(bedNow.occ) + ' ราย จาก ' + IPD_BEDS + ' เตียง · ' + thTime(bedAt) + (bedNow.others.length ? ' · ' + bedNow.others.map((w) => w.name + ' ' + fmt(w.occ) + '/' + fmt(w.beds)).join(' · ') : ''); }
     const ipLast = DATA.ipd.filter((r) => r[0] <= e).pop();
     const j = (...a) => a.filter(Boolean).join(' · ');
     const estN = (set) => [...set].filter((d) => inR(d, s, e)).length;
@@ -197,7 +215,7 @@ function start(DATA) {
       opd: [
         { c: C, i: 'OP', l: 'ครั้งบริการ', v: fmt(m.opd), u: 'ครั้ง', k: 'opd', s: j(single ? '' : m.opdDays ? 'เฉลี่ย ' + fmt(m.opd / m.opdDays) + ' ครั้งต่อวัน' : '', cover(m.opdDays), estTxt(EST.opd)) },
         { c: 'var(--s2)', i: 'AP', l: 'มาตามนัด', v: m.opdKnown ? pct(m.appt / m.opdKnown * 100) : '—', u: '', k: null, s: m.opdKnown ? fmt(m.appt) + ' จาก ' + fmt(m.opdKnown) + ' ครั้ง' : '' },
-        { c: 'var(--s4)', i: '฿', l: 'รายได้ผู้ป่วยนอก', v: fmt(m.inc), u: 'บาท', k: 'inc', s: m.opdKnown ? 'เฉลี่ย ' + fmt(m.inc / m.opdKnown) + ' บาทต่อครั้ง' : '' },
+        { c: 'var(--s4)', i: '฿', l: 'รายได้ผู้ป่วยนอก', v: fmt(m.inc), u: 'บาท', k: 'inc', s: j(m.incVisits ? 'เฉลี่ย ' + fmt(m.inc / m.incVisits) + ' บาทต่อครั้ง' : '', cover(m.incDays).replace(/^ · /, '')) },
         { c: 'var(--s6)', i: 'RF', l: 'ส่งต่อออก', v: fmt(m.refOut), u: 'ราย', k: 'refOut', s: 'ทั้งโรงพยาบาล' },
       ],
       er: [
@@ -208,15 +226,15 @@ function start(DATA) {
       ],
       dn: [
         { c: C, i: 'DT', l: 'ครั้งบริการ', v: m.dentDays ? fmt(m.dental) : '—', u: 'ครั้ง', k: 'dental', s: m.dentDays ? estTxt(EST.dental) : 'ไม่มีบริการทันตกรรมในวันที่เลือก' },
-        { c: 'var(--s2)', i: 'NP', l: 'ผู้ป่วยใหม่', v: m.dentDays ? fmt(m.dnNew) : '—', u: 'คน', k: 'dnNew', s: m.dental ? pct(m.dnNew / m.dental * 100, 0) + ' ของครั้งบริการ' : '' },
-        { c: 'var(--s4)', i: 'PR', l: 'หัตถการ', v: m.dentDays ? fmt(m.proc) : '—', u: 'รายการ', k: 'proc', s: m.dental ? 'เฉลี่ย ' + fmt(m.proc / m.dental, 1) + ' รายการต่อครั้ง' : '' },
+        { c: 'var(--s2)', i: 'NP', l: 'ผู้ป่วยใหม่', v: fmt(m.dnNew), u: 'คน', k: 'dnNew', s: j(m.dnNewVisits ? pct(m.dnNew / m.dnNewVisits * 100, 0) + ' ของครั้งบริการ' : '', cover(m.dnNewDays).replace(/^ · /, '')) },
+        { c: 'var(--s4)', i: 'PR', l: 'หัตถการ', v: fmt(m.proc), u: 'รายการ', k: 'proc', s: j(m.procVisits ? 'เฉลี่ย ' + fmt(m.proc / m.procVisits, 1) + ' รายการต่อครั้ง' : '', cover(m.procDays).replace(/^ · /, '')) },
         { c: C, i: 'AV', l: 'เฉลี่ยต่อวันที่เปิดบริการ', v: m.dentDays ? fmt(m.dental / m.dentDays, 1) : '—', u: 'ครั้ง/วัน', k: null, s: m.dentDays ? 'เปิดบริการ ' + m.dentDays + ' วัน' : '' },
       ],
       ipd: [
         { c: C, i: 'IN', l: 'รับใหม่', v: m.ipdDays ? fmt(m.adm) : '—', u: 'ราย', k: 'adm', s: m.ipdDays ? cover(m.ipdDays).replace(/^ · /, '') : ipLast ? 'ไม่มีข้อมูลในช่วงนี้ · ล่าสุด ' + thDate(ipLast[0]) : '' },
         { c: 'var(--s2)', i: 'DC', l: 'จำหน่าย', v: m.ipdDays ? fmt(m.dis) : '—', u: 'ราย', k: 'dis', s: m.ipdDays ? 'คงพยาบาล ' + fmt(m.census, single ? 0 : 1) + (single ? ' ราย สิ้นวัน' : ' ราย/วัน โดยเฉลี่ย') : '' },
         { c: 'var(--s4)', i: 'BD', l: occLabel, v: pct(occV), u: '', k: occK, s: occNote || '' },
-        { c: C, i: 'NOW', l: 'ผู้ป่วยในขณะนี้', v: bedNow ? fmt(bedNow.occ) : '—', u: 'ราย', k: null, s: bedNow ? pct(bedNow.occ / IPD_BEDS * 100) + ' ของ ' + IPD_BEDS + ' เตียง · ' + thTime(BED_AT) : '' },
+        { c: C, i: 'NOW', l: 'ผู้ป่วยในขณะนี้', v: bedNow ? fmt(bedNow.occ) : '—', u: 'ราย', k: null, s: bedNow ? pct(bedNow.occ / IPD_BEDS * 100) + ' ของ ' + IPD_BEDS + ' เตียง · ' + thTime(bedAt) : '' },
         { c: 'var(--s6)', i: 'RF', l: 'ส่งต่อออก', v: fmt(m.refOut), u: 'ราย', k: 'refOut', s: 'ทั้งโรงพยาบาล' },
       ],
     };
@@ -568,7 +586,7 @@ function start(DATA) {
     const ce = e < TODAY ? e : addDays(TODAY, -1);
     const gap = [];
     const estSet = { opd: EST.opd, er: EST.er, dn: EST.dental }[PAGE];
-    if (estSet) { const n1 = [...estSet].filter((d) => inR(d, s, ce)).length; if (n1) gap.push('ยอดรวม ' + n1 + ' วันเติมจากสถิติรายชั่วโมง เพราะยอดรายวันขาดหรือส่งไม่ครบ ' + { opd: '(วันเหล่านี้ไม่มีรายละเอียดนัด สิทธิ แผนก อายุ และรายได้)', er: '(วันเหล่านี้ไม่มีรายละเอียดระดับความเร่งด่วนและกลุ่มโรค)', dn: '(วันเหล่านี้ไม่มีรายละเอียดผู้ป่วยใหม่และหัตถการ)' }[PAGE]); }
+    if (estSet) { const n1 = [...estSet].filter((d) => inR(d, s, ce)).length; if (n1) gap.push('ยอดรวม ' + n1 + ' วันเติมจากสถิติรายชั่วโมง เพราะยอดรายวันขาดหรือส่งไม่ครบ ' + { opd: '(วันเหล่านี้ไม่มีรายละเอียดนัด สิทธิ แผนก อายุ และรายได้)', er: '(วันเหล่านี้ไม่มีรายละเอียดระดับความเร่งด่วนและกลุ่มโรค)', dn: '(วันเหล่านี้ไม่มีรายละเอียดผู้ป่วยใหม่)' }[PAGE]); }
     if (PAGE === 'ipd') {
       const ipdMiss = []; for (let d = s; d <= ce && d <= lastIPD; d = addDays(d, 1)) if (!ipdSet.has(d)) ipdMiss.push(d);
       const ipdWait = ce > lastIPD ? span(lastIPD > s ? addDays(lastIPD, 1) : s, ce) : 0;
@@ -643,14 +661,18 @@ function start(DATA) {
     }
   }
 
-  $('foot').textContent = (DATA.live ? 'ดึงข้อมูลสดจาก API ทุกครั้งที่เปิดหน้าหรือกด “โหลดข้อมูลใหม่” · ' : 'ข้อมูลสำรองที่บันทึกไว้ในไฟล์ · ') + 'ที่มา: HosXP Statistics API ของระบบ ERP Agent (opd-daily, opd-demographics, opd-insurance, opd-dept, hourly-load, ipd-census, ipd-ward-census, er, er-diagnosis, er-revisit, refer, dental, dental-procedure) และสถานะเตียงจาก bed-ward-summary · ข้อมูลย้อนหลังถึง ' + thDate(MIN) +
-    ' · โรงพยาบาลส่งสถิติของแต่ละวันในเช้าวันถัดไป (ราว 07:00–08:15 น.) สถิติที่ลงวันที่วันนี้จึงไม่นำมานับ ส่วนสถานะเตียงส่งทุกประมาณ 30 นาที · วันที่ยอดรายวันขาดหรือส่งไม่ครบ' + (EST.opd.size ? ' (' + EST.opd.size + ' วัน เช่น ' + [...EST.opd].sort().slice(0, 3).map((d) => thDate(d, { year: undefined })).join(', ') + ')' : '') + ' ใช้ยอดจากสถิติรายชั่วโมง (hourly-load) ซึ่งในวันที่ข้อมูลครบตรงกับยอดรายวันเกือบทุกวัน (ต่างไม่เกิน 6 ครั้ง) แสดงด้วยวงกลมกลวงในกราฟและเครื่องหมาย ≈ ในตาราง · เมื่อเลือกวันเดียว ตัวเลขเทียบกับค่าเฉลี่ยวันเดียวกันของสัปดาห์ 4 สัปดาห์ก่อน เมื่อเลือกหลายวันเทียบกับช่วงยาวเท่ากันก่อนหน้า · กลุ่มสิทธิจัดจากรหัสสิทธิ (pttype) ของโรงพยาบาล · *อัตรามาซ้ำ = revisit_er_count ÷ total_er_visits ตามนิยามของระบบรายงาน · เวลารอที่ห้องฉุกเฉินในข้อมูลเท่ากันทุกระดับ จึงไม่ได้นำมาแสดง · ไม่มีข้อมูลการผ่าตัดของโรงพยาบาลนี้ในระบบ · อัตราครองเตียง = ผู้ป่วยคงพยาบาลสิ้นวัน ÷ ' + IPD_BEDS + ' เตียงผู้ป่วยใน (ตามที่โรงพยาบาลแจ้ง) เฉลี่ยตามวันที่มีข้อมูล ระบบสถานะเตียงนับไว้ ' + fmt(DATA.beds.beds) + ' เตียงซึ่งรวมเตียงประเภทอื่น จึงไม่ได้ใช้เป็นตัวหาร';
-
   $('themeBtn').addEventListener('click', () => {
     const cur = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
   });
   render();
+  if (DATA.live && PAGE === 'ipd') {
+    loadBeds().then(({ wards, at }) => {
+      bedNow = currentBed(wards);
+      bedAt = at;
+      render();
+    });
+  }
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
 }
 
@@ -665,6 +687,7 @@ const G_CS = new Set(['O1','O2','O3','O4','O5','26','UO']), G_SS = new Set(['S1'
 const G_LG = new Set(['L1','L2','L3','L5','L6','L9','34','B4']), G_SP = new Set(['10','11','12','13','23','MM','AS','E2']);
 const grp = (c) => G_UC.has(c) ? 0 : G_CS.has(c) ? 1 : G_SS.has(c) ? 2 : G_LG.has(c) ? 3 : G_SP.has(c) ? 4 : 5;
 const num = (v) => { const x = parseFloat(v); return isNaN(x) ? 0 : x; };
+const optionalNum = (v) => v == null || v === '' ? null : num(v);
 const d10 = (s) => String(s || '').slice(0, 10);
 
 async function getJSON(path) {
@@ -678,6 +701,14 @@ async function getJSON(path) {
   } finally { clearTimeout(to); }
 }
 
+async function loadBeds() {
+  const wards = await getJSON('analytics/bed-ward-summary?province_code=45&group_by=ward&hospital_code=' + HCODE).catch(() => []);
+  return {
+    wards: wards.map((w) => ({ ward: w.ward, name: w.ward_name, grp: w.ward_gr_name, beds: num(w.bed_raw_count), occ: num(w.bed_occupied) })),
+    at: new Date(),
+  };
+}
+
 async function loadLive() {
   const q = '?hcode=' + HCODE + '&days=90&limit=10000';
   const NEED = { opd: ['opd', 'ins', 'demo', 'dept', 'hourly', 'refer'], er: ['opd', 'er', 'erdx', 'revisit', 'hourly'], dn: ['opd', 'dental', 'dproc', 'hourly'],
@@ -685,15 +716,13 @@ async function loadLive() {
   const keys = Object.keys(EP).filter((k) => (NEED[PAGE_ID] || Object.keys(EP)).includes(k));
   const got = await Promise.all(keys.map((k) => getJSON(EP[k] + q)));
   const R = {}; Object.keys(EP).forEach((k) => (R[k] = [])); keys.forEach((k, i) => (R[k] = got[i]));
-  const beds = (await getJSON('analytics/bed-ward-summary?province_code=45&group_by=hospital&hospital_code=' + HCODE))[0] || {};
-  let bw = []; try { bw = await getJSON('analytics/bed-ward-summary?province_code=45&group_by=ward&hospital_code=' + HCODE); } catch (e) {}
   const now = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19) + '+07:00';
   const D = { fetched: now, hcode: HCODE, live: true };
-  D.opd = R.opd.map((x) => [d10(x.visit_date), num(x.total_vn), num(x.appointment_vn), num(x.walk_in_vn), num(x.total_income)]);
+  D.opd = R.opd.map((x) => [d10(x.visit_date), num(x.total_vn), num(x.appointment_vn), num(x.walk_in_vn), optionalNum(x.total_income)]);
   D.ipd = R.ipd.map((x) => [d10(x.census_date), num(x.admission_count), num(x.discharge_count), num(x.remaining_eod)]);
   D.triage = {}; D.er = R.er.map((x) => { const lv = x.er_emergency_level_id || '0'; D.triage[lv] = x.triage_name; return [d10(x.visit_date), lv, num(x.er_visits)]; });
   D.refer = R.refer.map((x) => [d10(x.refer_date), x.refer_type, x.refer_zone, num(x.person_count)]);
-  D.dental = R.dental.map((x) => [d10(x.visit_date), num(x.total_vn), num(x.new_patients)]);
+  D.dental = R.dental.map((x) => [d10(x.visit_date), num(x.total_vn), optionalNum(x.new_patients)]);
   D.demo = R.demo.filter((x) => x.sex === 'M' || x.sex === 'F').map((x) => [d10(x.visit_date), x.sex, x.age_group, num(x.total_vn)]);
   D.pttype = {}; D.ins = R.ins.map((x) => { D.pttype[x.pttype] = [x.pttype_name, grp(x.pttype)]; return [d10(x.visit_date), x.pttype, num(x.total_vn)]; });
   D.dept = R.dept.map((x) => [d10(x.visit_date), x.dept_name || 'ไม่ระบุ', num(x.total_vn), num(x.total_hn), num(x.walk_in_vn), num(x.total_income), num(x.admit_count)]);
@@ -702,9 +731,6 @@ async function loadLive() {
   D.revisit = R.revisit.map((x) => [d10(x.visit_date), num(x.total_er_visits), num(x.revisit_er_count)]);
   D.wards = R.wards.map((x) => [d10(x.census_date), x.ward_name, num(x.admission_count), num(x.discharge_count), num(x.remaining_count)]);
   D.dproc = R.dproc.map((x) => [d10(x.visit_date), x.dtm_group_name, num(x.procedure_count)]);
-  D.beds = { beds: num(beds.bed_raw_count), occupied: num(beds.bed_occupied), wards: num(beds.ward_count) };
-  D.bedsNow = bw.map((w) => ({ ward: w.ward, name: w.ward_name, grp: w.ward_gr_name, beds: num(w.bed_raw_count), occ: num(w.bed_occupied) }));
-  D.bedsAt = new Date().toISOString();
   const maxU = (rows) => rows.reduce((m, x) => (x.updated_at && x.updated_at > m ? x.updated_at : m), '') || null;
   D.updated = { 'opd-dept': maxU(R.dept), er: maxU(R.er), dental: maxU(R.dental), refer: maxU(R.refer), 'ipd-census': maxU(R.ipd), 'hourly-load': maxU(R.hourly) };
   if (!D.opd.length) throw new Error('API returned no OPD rows');

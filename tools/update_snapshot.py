@@ -7,7 +7,7 @@
 ใช้งาน:  python3 tools/update_snapshot.py [--archive]
 ไม่ต้องติดตั้งไลบรารีเพิ่ม (ใช้แค่ไลบรารีมาตรฐานของ Python 3.8+)
 """
-import json, os, sys, urllib.request, datetime as dt
+import json, os, stat, sys, tempfile, urllib.request, datetime as dt
 from concurrent.futures import ThreadPoolExecutor
 
 HCODE = "11068"
@@ -39,6 +39,10 @@ def n(v):
     return int(f) if f.is_integer() else round(f, 2)
 
 
+def optional_number(value):
+    return None if value in (None, "") else n(value)
+
+
 def build():
     q = "?hcode=%s&days=90&limit=10000" % HCODE
     with ThreadPoolExecutor(6) as ex:
@@ -49,7 +53,7 @@ def build():
     d10 = lambda s: str(s)[:10]
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=7)))
     data = {"fetched": now.isoformat(timespec="seconds"), "hcode": HCODE, "hospital": HOSPITAL}
-    data["opd"] = [[d10(x["visit_date"]), n(x["total_vn"]), n(x["appointment_vn"]), n(x["walk_in_vn"]), n(x["total_income"])] for x in J("opd-daily")]
+    data["opd"] = [[d10(x["visit_date"]), n(x["total_vn"]), n(x["appointment_vn"]), n(x["walk_in_vn"]), optional_number(x["total_income"])] for x in J("opd-daily")]
     data["ipd"] = [[d10(x["census_date"]), n(x["admission_count"]), n(x["discharge_count"]), n(x["remaining_eod"])] for x in J("ipd-census")]
     tri, data["er"] = {}, []
     for x in J("er"):
@@ -57,7 +61,7 @@ def build():
         data["er"].append([d10(x["visit_date"]), lv, n(x["er_visits"])])
     data["triage"] = tri
     data["refer"] = [[d10(x["refer_date"]), x["refer_type"], x["refer_zone"], n(x["person_count"])] for x in J("refer")]
-    data["dental"] = [[d10(x["visit_date"]), n(x["total_vn"]), n(x["new_patients"])] for x in J("dental")]
+    data["dental"] = [[d10(x["visit_date"]), n(x["total_vn"]), optional_number(x["new_patients"])] for x in J("dental")]
     data["demo"] = [[d10(x["visit_date"]), x["sex"], x["age_group"], n(x["total_vn"])] for x in J("opd-demographics") if x["sex"] in ("M", "F")]
     codes, data["ins"] = {}, []
     for x in J("opd-insurance"):
@@ -89,6 +93,19 @@ def build():
     return data
 
 
+def write_json(path, data):
+    mode = stat.S_IMODE(os.stat(path).st_mode) if os.path.exists(path) else 0o644
+    tmp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=os.path.dirname(path), delete=False)
+    try:
+        with tmp:
+            json.dump(data, tmp, ensure_ascii=False, separators=(",", ":"))
+            os.fchmod(tmp.fileno(), mode)
+        os.replace(tmp.name, path)
+    finally:
+        if os.path.exists(tmp.name):
+            os.unlink(tmp.name)
+
+
 def archive(data):
     """รวมแถวรายวันลง data/history/YYYY-MM.json โดยแทนที่วันที่ซ้ำด้วยข้อมูลล่าสุด (ไม่เก็บวันนี้ที่ยังไม่ครบ)"""
     today = data["fetched"][:10]
@@ -97,21 +114,24 @@ def archive(data):
     months = sorted({r[0][:7] for k in keys for r in data[k] if r[0] < today})
     for m in months:
         p = os.path.join(hist, m + ".json")
-        old = json.load(open(p)) if os.path.exists(p) else {}
+        old = {}
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                old = json.load(f)
         for k in keys:
             new = [r for r in data[k] if r[0][:7] == m and r[0] < today]
             dates = {r[0] for r in new}
             old[k] = sorted([r for r in old.get(k, []) if r[0] not in dates] + new, key=lambda r: r[0])
         for k in ("triage", "pttype", "chapters"):
             old[k] = {**old.get(k, {}), **data[k]}
-        json.dump(old, open(p, "w"), ensure_ascii=False, separators=(",", ":"))
+        write_json(p, old)
     return months
 
 
 if __name__ == "__main__":
     d = build()
     out = os.path.join(ROOT, "data", "snapshot.json")
-    json.dump(d, open(out, "w"), ensure_ascii=False, separators=(",", ":"))
+    write_json(out, d)
     print("snapshot", d["fetched"], os.path.getsize(out), "bytes", {k: len(v) for k, v in d.items() if isinstance(v, list)})
     if "--archive" in sys.argv:
         print("history months", archive(d))
