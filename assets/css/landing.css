@@ -1,0 +1,41 @@
+.hero { padding-bottom: 84px; }
+.hero .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 600; font-size: 15px; border-radius: 999px; padding: 10px 20px; min-height: 44px; }
+.btn.primary { background: #fff; color: var(--hero-a); }
+.btn.primary:hover { background: #eef3fb; }
+.btn.ghost { color: #fff; border: 1px solid rgba(255,255,255,.45); }
+.btn.ghost:hover { background: rgba(255,255,255,.12); }
+.btn:focus-visible, .dept:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.now { margin-top: -56px; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 16px 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 24px; }
+.now .k { font-size: 13px; color: var(--text-2); }
+.now .v { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; }
+.now .v small { font-size: 14px; font-weight: 500; color: var(--text-2); margin-left: 4px; }
+.now .s { font-size: 12.5px; color: var(--text-3); }
+.meter { height: 8px; border-radius: 99px; background: var(--surface-2); outline: 1px solid var(--border); margin-top: 6px; overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: 99px; background: var(--s5); }
+h2.sec { font-size: 20px; margin: 30px 0 4px; }
+p.secnote { margin: 0 0 14px; color: var(--text-3); font-size: 14px; }
+.depts { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.dept { display: block; text-decoration: none; color: inherit; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); padding: 16px 18px 12px 20px; position: relative; overflow: hidden; transition: transform .12s ease, box-shadow .12s ease; }
+.dept::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); }
+.dept:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(20,23,28,.06), 0 10px 28px rgba(20,23,28,.10); }
+.dept:focus-visible { outline-color: var(--c); }
+.dept .top { display: flex; align-items: center; gap: 10px; }
+.dept .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: color-mix(in oklab, var(--c) 16%, var(--surface)); color: var(--c); flex: none; }
+.dept h3 { margin: 0; font-size: 17px; }
+.dept .d { font-size: 12.5px; color: var(--text-3); }
+.dept .v { font-size: 30px; font-weight: 700; margin-top: 8px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.dept .v small { font-size: 14px; font-weight: 500; color: var(--text-2); margin-left: 4px; }
+.dept .s { font-size: 13px; color: var(--text-2); min-height: 20px; }
+.dept .spark { margin-top: 6px; height: 48px; }
+.dept .more { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 13px; color: var(--text-3); margin-top: 4px; }
+.dept .more .go { white-space: nowrap; margin-left: auto; color: var(--c); font-weight: 600; }
+.dept .more b { color: var(--text); font-weight: 600; }
+.about { margin-top: 30px; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); padding: 18px 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 28px; }
+.about h3 { margin: 0 0 4px; font-size: 15px; }
+.about p { margin: 0; font-size: 14px; color: var(--text-2); }
+footer { margin-top: 26px; font-size: 13px; color: var(--text-3); }
+.badge { display: inline-block; margin-left: 6px; padding: 1px 9px; border-radius: 999px; font-size: 12.5px; background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.4); }
+.badge.off { background: rgba(255,190,60,.3); border-color: rgba(255,210,120,.7); }
+#tip { position: fixed; pointer-events: none; opacity: 0; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; font-size: 13px; box-shadow: var(--shadow); z-index: 10; }
+@media (prefers-reduced-motion: reduce) { .dept { transition: none; } .dept:hover { transform: none; } }

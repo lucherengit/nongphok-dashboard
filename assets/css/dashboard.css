@@ -1,0 +1,38 @@
+.controls { margin-top: 16px; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { font: inherit; font-size: 14px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 999px; padding: 7px 14px; cursor: pointer; min-height: 38px; }
+.seg button:hover { border-color: var(--s1); }
+.seg button[aria-pressed="true"] { background: var(--s1); border-color: var(--s1); color: #fff; }
+.seg button:focus-visible, .range input:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.range { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--text-2); }
+.range input { font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); }
+.showing { font-size: 14px; color: var(--text-2); margin-left: auto; }
+.showing b { color: var(--text); }
+.banner { margin-top: 12px; border-radius: 12px; padding: 10px 14px; font-size: 14px; background: color-mix(in oklab, var(--s4) 16%, var(--surface)); border: 1px solid color-mix(in oklab, var(--s4) 45%, var(--surface)); }
+.delta { font-size: 12.5px; margin-top: 4px; color: var(--text-2); }
+.delta b { font-weight: 600; color: var(--text); }
+.empty { color: var(--text-3); font-size: 14px; padding: 18px 0; }
+.hero-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge { display: inline-block; margin-left: 6px; padding: 1px 9px; border-radius: 999px; font-size: 12.5px; background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.4); }
+.badge.off { background: rgba(255,190,60,.3); border-color: rgba(255,210,120,.7); }
+@media (max-width: 600px) { .showing { margin-left: 0; width: 100%; } }
+.tabs { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--border); }
+.tabs button { font: inherit; font-size: 15.5px; font-weight: 600; border: 0; background: none; color: var(--text-2); padding: 10px 16px 9px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.tabs button i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--c); }
+.tabs button:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; border-radius: 6px; }
+.tabs .cnt { font-weight: 400; font-size: 13px; color: var(--text-3); }
+.panel[hidden] { display: none; }
+.svc-k { grid-column: span 12; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.kpi[data-tab] { cursor: pointer; } .kpi.on { outline: 2px solid var(--c); outline-offset: -2px; }
+.banner p { margin: 0; } .banner p + p { margin-top: 6px; }
+.cq-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--text-2); margin: 6px 0 4px; }
+.cq-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cq-legend i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+.st-ok { background: var(--st-ok); } .st-est { background: repeating-linear-gradient(45deg, var(--st-est) 0 3px, color-mix(in oklab, var(--st-est) 45%, var(--surface)) 3px 6px); }
+.st-miss { background: var(--st-miss); } .st-wait { background: var(--surface); outline: 1.5px dashed var(--text-3); outline-offset: -1.5px; } .st-none { background: var(--surface-2); outline: 1px solid var(--border); outline-offset: -1px; }
+:root { --st-ok: #3fa877; --st-est: #e0a000; --st-miss: #d03b3b; }
+:root[data-theme="dark"] { --st-ok: #2f9a68; --st-est: #c98500; --st-miss: #e66767; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --st-ok: #2f9a68; --st-est: #c98500; --st-miss: #e66767; } }
+.kpi .v.wait { font-size: 22px; color: var(--text-2); }

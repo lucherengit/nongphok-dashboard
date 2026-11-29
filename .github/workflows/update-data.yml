@@ -1,0 +1,34 @@
+name: อัปเดตข้อมูลสำรองรายวัน
+
+on:
+  schedule:
+    # 01:45 UTC = 08:45 น. เวลาไทย หลังโรงพยาบาลส่งสถิติของเมื่อวาน (ราว 07:00–08:15 น.)
+    - cron: "45 1 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: ดึงข้อมูลจาก HosXP Statistics API
+        run: python tools/update_snapshot.py --archive
+      - name: บันทึกการเปลี่ยนแปลง
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "ไม่มีข้อมูลใหม่"; exit 0; fi
+          git commit -m "อัปเดตข้อมูล $(TZ=Asia/Bangkok date +%Y-%m-%d)"
+          git push
