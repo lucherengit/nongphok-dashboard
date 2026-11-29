@@ -100,53 +100,8 @@ function start(DATA) {
 
   // วันสุดท้ายของตัวเลือกช่วงวันที่: หน้าผู้ป่วยในใช้วันล่าสุดที่มีข้อมูลผู้ป่วยใน (มักส่งช้ากว่าแผนกอื่น 1 วัน)
   const END = PAGE === 'ipd' && lastIPD ? lastIPD : LATEST;
-  // เลือกได้ 2 แบบ: วันเดียว (k = 'latest' ติดตามวันล่าสุดเสมอ หรือ 'day' วันที่กำหนด) หรือช่วงวันที่ (k = '7' | '30' | '90' | 'custom')
-  const PRESETS = [
-    { k: '7', l: '7 วัน', r: () => [addDays(END, -6), END] },
-    { k: '30', l: '30 วัน', r: () => [addDays(END, -29), END] },
-    { k: '90', l: 'ทั้งหมด', r: () => [MIN, END] },
-  ];
-  const validRange = (x) => { if (!x) return null; const p = PRESETS.find((q) => q.k === x.k); if (p) { const [s, e] = p.r(); return { k: p.k, s, e }; } return x.k === 'custom' && x.s >= MIN && x.e <= END && x.s <= x.e ? { k: 'custom', s: x.s, e: x.e } : null; };
-  let state = { k: 'latest', s: END, e: END };
-  let lastRange = validRange({ k: '7' });
-  try {
-    const saved = JSON.parse(localStorage.getItem('np-range5') || 'null') || {};
-    const st = saved.state || {};
-    if (st.k === 'day' && st.s >= MIN && st.s <= END) state = { k: 'day', s: st.s, e: st.s };
-    else if (st.k !== 'latest') state = validRange(st) || state;
-    lastRange = validRange(saved.lastRange) || lastRange;
-  } catch (e) {}
-  const isDay = () => state.k === 'latest' || state.k === 'day';
-
-  const pres = $('presets');
-  for (const p of PRESETS) {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = p.l; b.dataset.k = p.k;
-    b.addEventListener('click', () => { const [s, e] = p.r(); setRange(s, e, p.k); });
-    pres.appendChild(b);
-  }
-  const dd = $('dDay'), ds = $('dStart'), de = $('dEnd');
-  for (const i of [dd, ds, de]) { i.min = MIN; i.max = END; }
-  $('dayLatest').textContent = 'วันล่าสุด (' + thDate(END, { year: undefined }) + ')';
-  const setDay = (d) => { d = d < MIN ? MIN : d > END ? END : d; setRange(d, d, d === END ? 'latest' : 'day'); };
-  dd.addEventListener('change', () => { if (dd.value && dd.validity.valid) setDay(dd.value); });
-  $('dayPrev').addEventListener('click', () => setDay(addDays(state.s, -1)));
-  $('dayNext').addEventListener('click', () => setDay(addDays(state.s, 1)));
-  $('dayLatest').addEventListener('click', () => setDay(END));
-  $('modeDay').addEventListener('click', () => { if (!isDay()) setDay(state.e); });
-  $('modeRange').addEventListener('click', () => { if (isDay()) setRange(lastRange.s, lastRange.e, lastRange.k); });
-  const onDate = () => {
-    if (!ds.value || !de.value || !ds.validity.valid || !de.validity.valid) return;
-    let s = ds.value, e = de.value; if (s > e) [s, e] = [e, s];
-    if (s === e) setDay(s); else setRange(s, e, 'custom');
-  };
-  ds.addEventListener('change', onDate); de.addEventListener('change', onDate);
+  const picker = DatePicker({ min: MIN, end: END, onChange: () => render() });
   const TAB = PAGE;
-  function setRange(s, e, k) {
-    state = { s, e, k };
-    if (!isDay()) lastRange = { s, e, k };
-    try { localStorage.setItem('np-range5', JSON.stringify({ state, lastRange })); } catch (err) {}
-    render();
-  }
 
   const inR = (d, s, e) => d >= s && d <= e;
   const sumBy = (rows, s, e, idx) => rows.reduce((a, r) => a + (inR(r[0], s, e) ? +r[idx] || 0 : 0), 0);
@@ -585,17 +540,10 @@ function start(DATA) {
   }
 
   function render() {
-    const { s: s0, e: e0 } = state;
+    const { s: s0, e: e0 } = picker.state;
     const view = { today: s0 === TODAY && e0 === TODAY };
     // 'today' shows real-time beds plus the latest complete day; other ranges count only days the hospital has sent
     const s = view.today ? LATEST : s0, e = view.today ? LATEST : e0;
-    const dayMode = isDay();
-    $('modeDay').setAttribute('aria-pressed', String(dayMode)); $('modeRange').setAttribute('aria-pressed', String(!dayMode));
-    $('pickDay').hidden = !dayMode; $('pickRange').hidden = dayMode;
-    for (const b of pres.children) b.setAttribute('aria-pressed', String(b.dataset.k === state.k));
-    $('dayLatest').setAttribute('aria-pressed', String(state.k === 'latest'));
-    dd.value = s0; ds.value = s0; de.value = e0;
-    $('dayPrev').disabled = s0 <= MIN; $('dayNext').disabled = s0 >= END;
     const n = span(s, e), single = s === e;
     $('showing').replaceChildren();
     const sh = $('showing'), sb = document.createElement('b');

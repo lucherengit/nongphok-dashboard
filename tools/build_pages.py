@@ -7,7 +7,7 @@
 """
 import os, re
 
-VERSION = "6"
+VERSION = "7"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = lambda p: open(os.path.join(ROOT, "templates", p), encoding="utf-8").read()
 
@@ -30,10 +30,10 @@ def nav(current):
     return '<nav class="sitenav" aria-label="เมนูหลัก"><div class="wrap">\n' + "\n".join(a) + "\n</div></nav>"
 
 
-shell, cq = T("department.html"), T("completeness.html")
+shell, cq, controls = T("department.html"), T("completeness.html"), T("controls.html")
 for key, f, name, color, desc, panel in PAGES:
     html = shell
-    for k, v in {"{{NAV}}": nav(key), "{{PANEL}}": T("panels/%s.html" % panel).rstrip("\n"), "{{COMPLETENESS}}": cq.rstrip("\n"),
+    for k, v in {"{{NAV}}": nav(key), "{{PANEL}}": T("panels/%s.html" % panel).rstrip("\n"), "{{COMPLETENESS}}": cq.rstrip("\n"), "{{CONTROLS}}": controls.rstrip("\n"),
                  "{{KEY}}": key, "{{NAME}}": name, "{{DESC}}": desc, "{{V}}": VERSION}.items():
         html = html.replace(k, v)
     assert "{{" not in html, f
@@ -42,6 +42,7 @@ for key, f, name, color, desc, panel in PAGES:
 # หน้าภาพรวม: ใส่เมนูและเลขเวอร์ชันไฟล์
 p = os.path.join(ROOT, "index.html")
 s = open(p, encoding="utf-8").read()
+s = re.sub(r"<!--CONTROLS-->.*?<!--/CONTROLS-->", lambda m: "<!--CONTROLS-->\n" + controls.rstrip("\n") + "\n<!--/CONTROLS-->", s, flags=re.S)
 s = re.sub(r"<!--NAV-->.*?<!--/NAV-->", lambda m: "<!--NAV-->\n" + nav("index") + "\n<!--/NAV-->", s, flags=re.S)
 s = re.sub(r'(assets/(?:css|js)/[\w-]+\.(?:css|js))\?v=\w+', r"\1?v=" + VERSION, s)
 open(p, "w", encoding="utf-8").write(s)

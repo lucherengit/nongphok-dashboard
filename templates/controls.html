@@ -1,0 +1,19 @@
+  <section class="controls" id="controls" aria-label="เลือกวันที่">
+    <div class="seg mode" role="group" aria-label="รูปแบบการเลือกวันที่">
+      <button type="button" id="modeDay">วันเดียว</button><button type="button" id="modeRange">ช่วงวันที่</button>
+    </div>
+    <div class="pick" id="pickDay">
+      <button type="button" class="step" id="dayPrev" aria-label="วันก่อนหน้า">‹</button>
+      <input type="date" id="dDay" aria-label="เลือกวันที่">
+      <button type="button" class="step" id="dayNext" aria-label="วันถัดไป">›</button>
+      <div class="seg"><button type="button" id="dayLatest"></button></div>
+    </div>
+    <div class="pick" id="pickRange" hidden>
+      <div class="seg" id="presets"></div>
+      <div class="range">
+        <label for="dStart">ตั้งแต่</label><input type="date" id="dStart">
+        <label for="dEnd">ถึง</label><input type="date" id="dEnd">
+      </div>
+    </div>
+    <div class="showing" id="showing"></div>
+  </section>

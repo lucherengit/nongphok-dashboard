@@ -29,6 +29,8 @@ assets/css/base.css          ธีม สี ฟอนต์ เมนูด้
 assets/css/landing.css       สไตล์หน้าภาพรวม
 assets/css/dashboard.css     สไตล์หน้าแผนก
 assets/js/landing.js         โหลดข้อมูลและวาดหน้าภาพรวม
+assets/js/datepicker.js      ตัวเลือกวันที่ (วันเดียว/ช่วงวันที่) ใช้ร่วมกันทุกหน้า
+templates/controls.html      โครงตัวเลือกวันที่ ใส่ให้ทุกหน้าโดย build_pages.py
 assets/js/dashboard.js       โหลดข้อมูล (เฉพาะที่แผนกนั้นใช้) คำนวณ และวาดกราฟ ตาม <body data-page="...">
 data/snapshot.json           ข้อมูลสำรอง 90 วัน ใช้เมื่อเชื่อมต่อ API ไม่ได้
 data/history/YYYY-MM.json    ข้อมูลรายวันสะสม (เก็บเกิน 90 วันที่ API ให้)

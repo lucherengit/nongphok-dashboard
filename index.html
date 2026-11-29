@@ -7,8 +7,8 @@
 <meta name="description" content="สรุปการให้บริการผู้ป่วยรายวันของโรงพยาบาลหนองพอก จังหวัดร้อยเอ็ด แยกตามแผนก">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/base.css?v=6">
-<link rel="stylesheet" href="assets/css/landing.css?v=6">
+<link rel="stylesheet" href="assets/css/base.css?v=7">
+<link rel="stylesheet" href="assets/css/landing.css?v=7">
 </head>
 <body>
 <!--NAV-->
@@ -38,18 +38,45 @@
 <main class="wrap">
   <section class="now" id="now" aria-label="สรุปล่าสุด"></section>
 
+<!--CONTROLS-->
+  <section class="controls" id="controls" aria-label="เลือกวันที่">
+    <div class="seg mode" role="group" aria-label="รูปแบบการเลือกวันที่">
+      <button type="button" id="modeDay">วันเดียว</button><button type="button" id="modeRange">ช่วงวันที่</button>
+    </div>
+    <div class="pick" id="pickDay">
+      <button type="button" class="step" id="dayPrev" aria-label="วันก่อนหน้า">‹</button>
+      <input type="date" id="dDay" aria-label="เลือกวันที่">
+      <button type="button" class="step" id="dayNext" aria-label="วันถัดไป">›</button>
+      <div class="seg"><button type="button" id="dayLatest"></button></div>
+    </div>
+    <div class="pick" id="pickRange" hidden>
+      <div class="seg" id="presets"></div>
+      <div class="range">
+        <label for="dStart">ตั้งแต่</label><input type="date" id="dStart">
+        <label for="dEnd">ถึง</label><input type="date" id="dEnd">
+      </div>
+    </div>
+    <div class="showing" id="showing"></div>
+  </section>
+<!--/CONTROLS-->
+
   <h2 class="sec" id="depts">บริการรายแผนก</h2>
-  <p class="secnote" id="deptNote">ตัวเลขของวันล่าสุดที่ข้อมูลครบ · เส้นเล็กคือแนวโน้ม 14 วัน · คลิกการ์ดเพื่อดูรายละเอียด</p>
+  <p class="secnote" id="deptNote"></p>
   <section class="depts" id="cards"></section>
+
+  <h2 class="sec" id="revenue">รายได้แยกรายแผนก</h2>
+  <p class="secnote">รายได้ที่บันทึกตามจุดบริการผู้ป่วยนอกในช่วงที่เลือก (ไม่รวมผู้ป่วยใน) · <span id="revTotal"></span></p>
+  <section class="rev" id="revList"></section>
 
   <section class="about" aria-label="เกี่ยวกับข้อมูล">
     <div><h3>ที่มาของข้อมูล</h3><p>HosXP Statistics API ของระบบ ERP Agent กระทรวงสาธารณสุข ดึงข้อมูลสดทุกครั้งที่เปิดหน้านี้</p></div>
     <div><h3>ความถี่ในการปรับปรุง</h3><p>โรงพยาบาลส่งสถิติของแต่ละวันในเช้าวันถัดไป (ราว 07:00–08:15 น.) หน้านี้จึงแสดงถึงวันล่าสุดที่ข้อมูลครบ ส่วนจำนวนผู้ป่วยในขณะนี้มาจากสถานะเตียงที่ส่งทุกประมาณ 30 นาที</p></div>
-    <div><h3>หมายเหตุ</h3><p>อัตราครองเตียงคิดจาก 30 เตียงผู้ป่วยใน · ข้อมูลบางวันในอดีตไม่ครบ ดูรายละเอียดได้ในตาราง “ความครบถ้วนของข้อมูล” ท้ายหน้าของแต่ละแผนก</p></div>
+    <div><h3>หมายเหตุ</h3><p>ระบบไม่มีข้อมูลรายได้แยกตามสิทธิการรักษา มีเฉพาะรายได้รายแผนก และจำนวนครั้งตามสิทธิ (ดูที่หน้าผู้ป่วยนอก) · อัตราครองเตียงคิดจาก 30 เตียงผู้ป่วยใน · ข้อมูลบางวันในอดีตไม่ครบ ดูรายละเอียดได้ในตาราง “ความครบถ้วนของข้อมูล” ท้ายหน้าของแต่ละแผนก</p></div>
   </section>
   <footer id="foot">โรงพยาบาลหนองพอก · ข้อมูลเพื่อการบริหารและติดตามการให้บริการ</footer>
 </main>
 <div id="tip"></div>
-<script src="assets/js/landing.js?v=6"></script>
+<script src="assets/js/datepicker.js?v=7"></script>
+<script src="assets/js/landing.js?v=7"></script>
 </body>
 </html>
