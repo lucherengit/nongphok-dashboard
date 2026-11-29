@@ -13,7 +13,7 @@
   color-scheme: light;
   --bg: #f3f5fa; --surface: #fcfcfb; --border: #e3e6ec; --text: #14171c; --text-2: #52514e; --text-3: #7a7a75;
   --hero-a: #1c5cab; --hero-b: #2a78d6; --hero-c: #6250d6;
-  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --er: #d03b3b;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --er: #d03b3b; --cfo: #1c5c8f;
   --shadow: 0 1px 2px rgba(20,23,28,.05), 0 4px 16px rgba(20,23,28,.06);
 }
 @media (prefers-color-scheme: dark) {
@@ -21,7 +21,7 @@
     color-scheme: dark;
     --bg: #111211; --surface: #1a1a19; --border: #30312e; --text: #f0efec; --text-2: #c3c2b7; --text-3: #94938a;
     --hero-a: #0d366b; --hero-b: #1c5cab; --hero-c: #4a3aa7;
-    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --er: #e66767;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --er: #e66767; --cfo: #6fb0e8;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
   }
 }
@@ -84,11 +84,11 @@ footer { margin-top: 24px; font-size: 13px; color: var(--text-3); }
   <h2 style="margin-top:30px">สำหรับผู้บริหาร</h2>
   <p class="note">ข้อมูลการเงินการคลังระดับจังหวัด</p>
   <nav class="grid" aria-label="แดชบอร์ดผู้บริหาร">
-    <a class="card all" href="cfo/" style="--c: #10406f"><span class="ic">CFO</span><div><b>สถานการณ์การเงินการคลัง จังหวัดร้อยเอ็ด</b><span>Risk Scoring · Planfin · เงินบำรุง · 7 Risk Plus · ต้นทุนต่อหน่วย · เงินโอน สปสช. ของโรงพยาบาล 20 แห่ง</span></div><span class="go">เปิดดู →</span></a>
+    <a class="card all" href="cfo/" style="--c: var(--cfo)"><span class="ic">CFO</span><div><b>สถานการณ์การเงินการคลัง จังหวัดร้อยเอ็ด</b><span>Risk Scoring · Planfin · เงินบำรุง · 7 Risk Plus · ต้นทุนต่อหน่วย · เงินโอน สปสช. ของโรงพยาบาล 20 แห่ง</span></div><span class="go">เปิดดู →</span></a>
   </nav>
 
   <section class="about">
-    <b>เกี่ยวกับข้อมูล</b> · ตัวเลขเป็นสถิติสรุปรายวัน ไม่มีข้อมูลระบุตัวผู้ป่วย ดึงสดจากระบบ HosXP Statistics ของกระทรวงสาธารณสุขทุกครั้งที่เปิดหน้า โรงพยาบาลส่งข้อมูลของแต่ละวันในเช้าวันถัดไป แดชบอร์ดจึงแสดงถึงวันล่าสุดที่ข้อมูลครบ
+    <b>เกี่ยวกับข้อมูล</b> · แดชบอร์ดบริการผู้ป่วยเป็นสถิติสรุปรายวัน ไม่มีข้อมูลระบุตัวผู้ป่วย จากระบบ HosXP Statistics ของกระทรวงสาธารณสุข โหลดวันละครั้งแล้วเก็บไว้ใช้ทั้งวัน โรงพยาบาลส่งข้อมูลของแต่ละวันในเช้าวันถัดไป แดชบอร์ดจึงแสดงถึงวันล่าสุดที่ข้อมูลครบ
   </section>
   <footer>โรงพยาบาลหนองพอก อำเภอหนองพอก จังหวัดร้อยเอ็ด</footer>
 </main>
