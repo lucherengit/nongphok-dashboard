@@ -7,7 +7,7 @@
 ใช้งาน:  python3 tools/update_snapshot.py [--archive]
 ไม่ต้องติดตั้งไลบรารีเพิ่ม (ใช้แค่ไลบรารีมาตรฐานของ Python 3.8+)
 """
-import json, os, stat, sys, tempfile, urllib.request, datetime as dt
+import json, os, ssl, stat, sys, tempfile, urllib.request, datetime as dt
 from concurrent.futures import ThreadPoolExecutor
 
 HCODE = "11068"
@@ -23,9 +23,24 @@ LG = {"L1","L2","L3","L5","L6","L9","34","B4"}; SP = {"10","11","12","13","23","
 grp = lambda c: 0 if c in UC else 1 if c in CS else 2 if c in SS else 3 if c in LG else 4 if c in SP else 5
 
 
+def tls_context():
+    """ตรวจใบรับรองตามปกติ แต่เพิ่มใบรับรองตัวกลางของ Sectigo ที่เซิร์ฟเวอร์กระทรวงไม่ได้ส่งมา (Linux จึงตรวจไม่ผ่านถ้าไม่มี)"""
+    ctx = ssl.create_default_context()
+    extra = os.path.join(ROOT, "tools", "certs", "sectigo-dv-r36.pem")
+    if os.path.exists(extra):
+        ctx.load_verify_locations(cafile=extra)
+    return ctx
+
+
+TLS = None
+
+
 def get(path):
+    global TLS
+    if TLS is None:
+        TLS = tls_context()
     req = urllib.request.Request(API + path, headers={"User-Agent": "nongphok-dashboard"})
-    with urllib.request.urlopen(req, timeout=90) as r:
+    with urllib.request.urlopen(req, timeout=90, context=TLS) as r:
         j = json.load(r)
     if j.get("success") is False:
         raise RuntimeError(path + ": " + str(j.get("message")))

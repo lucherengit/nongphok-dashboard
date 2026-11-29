@@ -35,9 +35,9 @@ else
 fi
 
 echo "ทดสอบเชื่อมต่อ API ของกระทรวง…"
-if curl -fsS -m 30 "$API" | grep -q '"success":true'; then
-  ok "เชื่อมต่อ API ได้"
-  python3 tools/update_snapshot.py --archive && ok "ดึงข้อมูลครั้งแรกสำเร็จ"
+# ใช้สคริปต์ Python ทดสอบ เพราะแนบใบรับรองตัวกลางที่เซิร์ฟเวอร์กระทรวงไม่ได้ส่งมา (curl บน Linux จะตรวจใบรับรองไม่ผ่าน)
+if python3 tools/update_snapshot.py --archive; then
+  ok "เชื่อมต่อ API ได้ และดึงข้อมูลครั้งแรกสำเร็จ"
   CAN_UPDATE=1
 else
   bad "เชื่อมต่อ API ไม่ได้ — หน้าเว็บยังใช้งานได้ (เบราว์เซอร์ดึงข้อมูลเอง) แต่ตั้งงานดึงข้อมูลรายวันไม่ได้"
