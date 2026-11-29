@@ -34,6 +34,7 @@ templates/controls.html      โครงตัวเลือกวันที
 assets/js/dashboard.js       โหลดข้อมูล (เฉพาะที่แผนกนั้นใช้) คำนวณ และวาดกราฟ ตาม <body data-page="...">
 data/snapshot.json           ข้อมูลสำรอง 90 วัน ใช้เมื่อเชื่อมต่อ API ไม่ได้
 data/history/YYYY-MM.json    ข้อมูลรายวันสะสม (เก็บเกิน 90 วันที่ API ให้)
+home/index.html              หน้าแรกของ www.nphosp.org (ไฟล์เดียวจบ วางที่โฟลเดอร์หลักของเว็บ ลิงก์ไป /dashboard/)
 tools/build_pages.py         สร้างหน้าแผนกจาก templates/ และใส่เมนู + เลขเวอร์ชันไฟล์
 tools/update_snapshot.py     ดึงข้อมูลมาเขียน data/
 tools/setup_vps.sh, daily_update.sh   ติดตั้งและอัปเดตข้อมูลรายวันบน VPS

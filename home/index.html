@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>โรงพยาบาลหนองพอก จังหวัดร้อยเอ็ด</title>
+<meta name="description" content="โรงพยาบาลหนองพอก อำเภอหนองพอก จังหวัดร้อยเอ็ด: ข้อมูลการให้บริการผู้ป่วยรายวัน แยกตามแผนก">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- หน้าแรกของ www.nphosp.org: ไฟล์เดียวจบ วางที่โฟลเดอร์หลักของเว็บ ลิงก์ไปแดชบอร์ดที่ /dashboard/ -->
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f3f5fa; --surface: #fcfcfb; --border: #e3e6ec; --text: #14171c; --text-2: #52514e; --text-3: #7a7a75;
+  --hero-a: #1c5cab; --hero-b: #2a78d6; --hero-c: #6250d6;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --er: #d03b3b;
+  --shadow: 0 1px 2px rgba(20,23,28,.05), 0 4px 16px rgba(20,23,28,.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #111211; --surface: #1a1a19; --border: #30312e; --text: #f0efec; --text-2: #c3c2b7; --text-3: #94938a;
+    --hero-a: #0d366b; --hero-b: #1c5cab; --hero-c: #4a3aa7;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --er: #e66767;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: "Noto Sans Thai", "Sarabun", system-ui, sans-serif; font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+.hero { background: linear-gradient(120deg, var(--hero-a), var(--hero-b) 55%, var(--hero-c)); color: #fff; padding: 56px 0 64px; }
+.hero .eyebrow { font-size: 14px; opacity: .9; letter-spacing: .02em; }
+.hero h1 { margin: 6px 0 0; font-size: clamp(30px, 5vw, 46px); line-height: 1.2; font-weight: 700; text-wrap: balance; }
+.hero p { margin: 14px 0 0; max-width: 620px; font-size: 17px; opacity: .96; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 600; font-size: 16px; border-radius: 999px; padding: 12px 24px; min-height: 48px; }
+.btn.primary { background: #fff; color: #1c5cab; }
+.btn.primary:hover { background: #eef3fb; }
+.btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+main.wrap { padding: 34px 20px 48px; }
+h2 { margin: 0 0 4px; font-size: 22px; }
+.note { margin: 0 0 16px; color: var(--text-3); font-size: 14.5px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.card { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); padding: 16px 18px; position: relative; overflow: hidden; min-height: 76px; transition: transform .12s ease; }
+.card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); }
+.card:hover { transform: translateY(-2px); }
+.card:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.card .ic { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: color-mix(in oklab, var(--c) 16%, var(--surface)); color: var(--c); flex: none; }
+.card b { display: block; font-size: 16.5px; font-weight: 600; }
+.card span { display: block; font-size: 13px; color: var(--text-3); }
+.card.all { grid-column: 1 / -1; }
+.card.all b { font-size: 18px; }
+.card .go { margin-left: auto; color: var(--c); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.about { margin-top: 28px; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); padding: 18px 20px; font-size: 14.5px; color: var(--text-2); }
+.about b { color: var(--text); }
+footer { margin-top: 24px; font-size: 13px; color: var(--text-3); }
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">อำเภอหนองพอก จังหวัดร้อยเอ็ด</div>
+    <h1>โรงพยาบาลหนองพอก</h1>
+    <p>ติดตามการให้บริการผู้ป่วยรายวันของโรงพยาบาล แยกตามแผนก จากข้อมูลที่ส่งเข้าระบบของกระทรวงสาธารณสุข</p>
+    <div class="cta"><a class="btn primary" href="dashboard/">ดูแดชบอร์ดบริการผู้ป่วย →</a></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <h2>แดชบอร์ดบริการผู้ป่วย</h2>
+  <p class="note">เลือกดูภาพรวมทั้งโรงพยาบาล หรือเข้าหน้าของแต่ละแผนก</p>
+  <nav class="grid" aria-label="แดชบอร์ด">
+    <a class="card all" href="dashboard/" style="--c: var(--s1)"><span class="ic">ALL</span><div><b>ภาพรวมทั้งโรงพยาบาล</b><span>สรุปทุกแผนกในหน้าเดียว รายได้แยกรายแผนก และจำนวนผู้ป่วยในขณะนี้</span></div><span class="go">เปิดดู →</span></a>
+    <a class="card" href="dashboard/opd.html" style="--c: var(--s1)"><span class="ic">OP</span><div><b>ผู้ป่วยนอก</b><span>ครั้งบริการ สิทธิการรักษา ช่วงเวลา</span></div></a>
+    <a class="card" href="dashboard/er.html" style="--c: var(--er)"><span class="ic">ER</span><div><b>ห้องฉุกเฉิน</b><span>ระดับความเร่งด่วน กลุ่มโรค</span></div></a>
+    <a class="card" href="dashboard/dental.html" style="--c: var(--s3)"><span class="ic">DT</span><div><b>ทันตกรรม</b><span>ครั้งบริการ ผู้ป่วยใหม่ หัตถการ</span></div></a>
+    <a class="card" href="dashboard/ipd.html" style="--c: var(--s5)"><span class="ic">IP</span><div><b>ผู้ป่วยใน</b><span>รับใหม่ จำหน่าย อัตราครองเตียง</span></div></a>
+    <a class="card" href="dashboard/dialysis.html" style="--c: var(--s6)"><span class="ic">HD</span><div><b>ไตเทียม</b><span>ครั้งบริการและรายได้</span></div></a>
+    <a class="card" href="dashboard/thai-medicine.html" style="--c: var(--s4)"><span class="ic">TM</span><div><b>แพทย์แผนไทย</b><span>ครั้งบริการและรายได้</span></div></a>
+    <a class="card" href="dashboard/physio.html" style="--c: var(--s2)"><span class="ic">PT</span><div><b>กายภาพบำบัด</b><span>ครั้งบริการและรายได้</span></div></a>
+  </nav>
+
+  <section class="about">
+    <b>เกี่ยวกับข้อมูล</b> · ตัวเลขเป็นสถิติสรุปรายวัน ไม่มีข้อมูลระบุตัวผู้ป่วย ดึงสดจากระบบ HosXP Statistics ของกระทรวงสาธารณสุขทุกครั้งที่เปิดหน้า โรงพยาบาลส่งข้อมูลของแต่ละวันในเช้าวันถัดไป แดชบอร์ดจึงแสดงถึงวันล่าสุดที่ข้อมูลครบ
+  </section>
+  <footer>โรงพยาบาลหนองพอก อำเภอหนองพอก จังหวัดร้อยเอ็ด</footer>
+</main>
+</body>
+</html>
