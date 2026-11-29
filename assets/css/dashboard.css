@@ -5,7 +5,16 @@
 .seg button[aria-pressed="true"] { background: var(--s1); border-color: var(--s1); color: #fff; }
 .seg button:focus-visible, .range input:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
 .range { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--text-2); }
-.range input { font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); }
+.seg.mode { gap: 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 3px; flex-wrap: nowrap; }
+.seg.mode button { border: 0; background: none; min-height: 34px; padding: 5px 16px; }
+.seg.mode button[aria-pressed="true"] { background: var(--s1); color: #fff; }
+.pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pick[hidden] { display: none; }
+.pick .step { font: inherit; font-size: 20px; line-height: 1; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
+.pick .step:hover:not(:disabled) { border-color: var(--s1); }
+.pick .step:disabled { opacity: .35; cursor: default; }
+.pick .step:focus-visible, .seg.mode button:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+#dDay, .range input { font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); }
 .showing { font-size: 14px; color: var(--text-2); margin-left: auto; }
 .showing b { color: var(--text); }
 .banner { margin-top: 12px; border-radius: 12px; padding: 10px 14px; font-size: 14px; background: color-mix(in oklab, var(--s4) 16%, var(--surface)); border: 1px solid color-mix(in oklab, var(--s4) 45%, var(--surface)); }

@@ -100,15 +100,23 @@ function start(DATA) {
 
   // วันสุดท้ายของตัวเลือกช่วงวันที่: หน้าผู้ป่วยในใช้วันล่าสุดที่มีข้อมูลผู้ป่วยใน (มักส่งช้ากว่าแผนกอื่น 1 วัน)
   const END = PAGE === 'ipd' && lastIPD ? lastIPD : LATEST;
+  // เลือกได้ 2 แบบ: วันเดียว (k = 'latest' ติดตามวันล่าสุดเสมอ หรือ 'day' วันที่กำหนด) หรือช่วงวันที่ (k = '7' | '30' | '90' | 'custom')
   const PRESETS = [
-    { k: 'latest', l: 'วันล่าสุด (' + thDate(END, { year: undefined }) + ')', r: () => [END, END] },
     { k: '7', l: '7 วัน', r: () => [addDays(END, -6), END] },
     { k: '30', l: '30 วัน', r: () => [addDays(END, -29), END] },
     { k: '90', l: 'ทั้งหมด', r: () => [MIN, END] },
   ];
-  let state = { s: END, e: END, k: 'latest' };
-  try { const saved = JSON.parse(localStorage.getItem('np-range4') || 'null'); if (saved && saved.s >= MIN && saved.e <= END && saved.s <= saved.e) state = saved; } catch (e) {}
-  if (state.k && state.k !== 'custom') { const p = PRESETS.find((x) => x.k === state.k); if (p) { const [s, e] = p.r(); state = { s, e, k: p.k }; } }
+  const validRange = (x) => { if (!x) return null; const p = PRESETS.find((q) => q.k === x.k); if (p) { const [s, e] = p.r(); return { k: p.k, s, e }; } return x.k === 'custom' && x.s >= MIN && x.e <= END && x.s <= x.e ? { k: 'custom', s: x.s, e: x.e } : null; };
+  let state = { k: 'latest', s: END, e: END };
+  let lastRange = validRange({ k: '7' });
+  try {
+    const saved = JSON.parse(localStorage.getItem('np-range5') || 'null') || {};
+    const st = saved.state || {};
+    if (st.k === 'day' && st.s >= MIN && st.s <= END) state = { k: 'day', s: st.s, e: st.s };
+    else if (st.k !== 'latest') state = validRange(st) || state;
+    lastRange = validRange(saved.lastRange) || lastRange;
+  } catch (e) {}
+  const isDay = () => state.k === 'latest' || state.k === 'day';
 
   const pres = $('presets');
   for (const p of PRESETS) {
@@ -116,18 +124,27 @@ function start(DATA) {
     b.addEventListener('click', () => { const [s, e] = p.r(); setRange(s, e, p.k); });
     pres.appendChild(b);
   }
-  const ds = $('dStart'), de = $('dEnd');
-  for (const i of [ds, de]) { i.min = MIN; i.max = END; }
+  const dd = $('dDay'), ds = $('dStart'), de = $('dEnd');
+  for (const i of [dd, ds, de]) { i.min = MIN; i.max = END; }
+  $('dayLatest').textContent = 'วันล่าสุด (' + thDate(END, { year: undefined }) + ')';
+  const setDay = (d) => { d = d < MIN ? MIN : d > END ? END : d; setRange(d, d, d === END ? 'latest' : 'day'); };
+  dd.addEventListener('change', () => { if (dd.value && dd.validity.valid) setDay(dd.value); });
+  $('dayPrev').addEventListener('click', () => setDay(addDays(state.s, -1)));
+  $('dayNext').addEventListener('click', () => setDay(addDays(state.s, 1)));
+  $('dayLatest').addEventListener('click', () => setDay(END));
+  $('modeDay').addEventListener('click', () => { if (!isDay()) setDay(state.e); });
+  $('modeRange').addEventListener('click', () => { if (isDay()) setRange(lastRange.s, lastRange.e, lastRange.k); });
   const onDate = () => {
     if (!ds.value || !de.value || !ds.validity.valid || !de.validity.valid) return;
     let s = ds.value, e = de.value; if (s > e) [s, e] = [e, s];
-    setRange(s, e, 'custom');
+    if (s === e) setDay(s); else setRange(s, e, 'custom');
   };
   ds.addEventListener('change', onDate); de.addEventListener('change', onDate);
   const TAB = PAGE;
   function setRange(s, e, k) {
     state = { s, e, k };
-    try { localStorage.setItem('np-range4', JSON.stringify(state)); } catch (err) {}
+    if (!isDay()) lastRange = { s, e, k };
+    try { localStorage.setItem('np-range5', JSON.stringify({ state, lastRange })); } catch (err) {}
     render();
   }
 
@@ -234,7 +251,7 @@ function start(DATA) {
         { c: C, i: 'IN', l: 'รับใหม่', v: m.ipdDays ? fmt(m.adm) : '—', u: 'ราย', k: 'adm', s: m.ipdDays ? cover(m.ipdDays).replace(/^ · /, '') : ipLast ? 'ไม่มีข้อมูลในช่วงนี้ · ล่าสุด ' + thDate(ipLast[0]) : '' },
         { c: 'var(--s2)', i: 'DC', l: 'จำหน่าย', v: m.ipdDays ? fmt(m.dis) : '—', u: 'ราย', k: 'dis', s: m.ipdDays ? 'คงพยาบาล ' + fmt(m.census, single ? 0 : 1) + (single ? ' ราย สิ้นวัน' : ' ราย/วัน โดยเฉลี่ย') : '' },
         { c: 'var(--s4)', i: 'BD', l: occLabel, v: pct(occV), u: '', k: occK, s: occNote || '' },
-        { c: C, i: 'NOW', l: 'ผู้ป่วยในขณะนี้', v: bedNow ? fmt(bedNow.occ) : '—', u: 'ราย', k: null, s: bedNow ? pct(bedNow.occ / IPD_BEDS * 100) + ' ของ ' + IPD_BEDS + ' เตียง · ' + thTime(bedAt) : '' },
+        { c: C, i: 'RT', l: 'ผู้ป่วยในขณะนี้', v: bedNow ? fmt(bedNow.occ) : '—', u: 'ราย', k: null, s: bedNow ? pct(bedNow.occ / IPD_BEDS * 100) + ' ของ ' + IPD_BEDS + ' เตียง · ' + thTime(bedAt) : '' },
         { c: 'var(--s6)', i: 'RF', l: 'ส่งต่อออก', v: fmt(m.refOut), u: 'ราย', k: 'refOut', s: 'ทั้งโรงพยาบาล' },
       ],
     };
@@ -572,8 +589,13 @@ function start(DATA) {
     const view = { today: s0 === TODAY && e0 === TODAY };
     // 'today' shows real-time beds plus the latest complete day; other ranges count only days the hospital has sent
     const s = view.today ? LATEST : s0, e = view.today ? LATEST : e0;
+    const dayMode = isDay();
+    $('modeDay').setAttribute('aria-pressed', String(dayMode)); $('modeRange').setAttribute('aria-pressed', String(!dayMode));
+    $('pickDay').hidden = !dayMode; $('pickRange').hidden = dayMode;
     for (const b of pres.children) b.setAttribute('aria-pressed', String(b.dataset.k === state.k));
-    ds.value = s0; de.value = e0;
+    $('dayLatest').setAttribute('aria-pressed', String(state.k === 'latest'));
+    dd.value = s0; ds.value = s0; de.value = e0;
+    $('dayPrev').disabled = s0 <= MIN; $('dayNext').disabled = s0 >= END;
     const n = span(s, e), single = s === e;
     $('showing').replaceChildren();
     const sh = $('showing'), sb = document.createElement('b');

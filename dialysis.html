@@ -7,8 +7,8 @@
 <meta name="description" content="ไตเทียม โรงพยาบาลหนองพอก: ครั้งบริการฟอกเลือดด้วยเครื่องไตเทียม ผู้รับบริการ และรายได้">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/base.css?v=5">
-<link rel="stylesheet" href="assets/css/dashboard.css?v=5">
+<link rel="stylesheet" href="assets/css/base.css?v=6">
+<link rel="stylesheet" href="assets/css/dashboard.css?v=6">
 </head>
 <body data-page="hd">
 <nav class="sitenav" aria-label="เมนูหลัก"><div class="wrap">
@@ -35,11 +35,22 @@
 <main class="wrap">
   <section class="kpis" id="kpis"></section>
 
-  <section class="controls" id="controls" aria-label="เลือกช่วงวันที่">
-    <div class="seg" id="presets"></div>
-    <div class="range">
-      <label for="dStart">ตั้งแต่</label><input type="date" id="dStart">
-      <label for="dEnd">ถึง</label><input type="date" id="dEnd">
+  <section class="controls" id="controls" aria-label="เลือกวันที่">
+    <div class="seg mode" role="group" aria-label="รูปแบบการเลือกวันที่">
+      <button type="button" id="modeDay">วันเดียว</button><button type="button" id="modeRange">ช่วงวันที่</button>
+    </div>
+    <div class="pick" id="pickDay">
+      <button type="button" class="step" id="dayPrev" aria-label="วันก่อนหน้า">‹</button>
+      <input type="date" id="dDay" aria-label="เลือกวันที่">
+      <button type="button" class="step" id="dayNext" aria-label="วันถัดไป">›</button>
+      <div class="seg"><button type="button" id="dayLatest"></button></div>
+    </div>
+    <div class="pick" id="pickRange" hidden>
+      <div class="seg" id="presets"></div>
+      <div class="range">
+        <label for="dStart">ตั้งแต่</label><input type="date" id="dStart">
+        <label for="dEnd">ถึง</label><input type="date" id="dEnd">
+      </div>
     </div>
     <div class="showing" id="showing"></div>
   </section>
@@ -75,6 +86,6 @@
   </section>
 </main>
 <div id="tip"></div>
-<script src="assets/js/dashboard.js?v=5"></script>
+<script src="assets/js/dashboard.js?v=6"></script>
 </body>
 </html>
