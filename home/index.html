@@ -45,7 +45,7 @@ h2 { margin: 0 0 4px; font-size: 22px; }
 .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); }
 .card:hover { transform: translateY(-2px); }
 .card:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
-.card .ic { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: color-mix(in oklab, var(--c) 16%, var(--surface)); color: var(--c); flex: none; }
+.card .ic { min-width: 38px; padding: 0 4px; width: auto; height: 38px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: color-mix(in oklab, var(--c) 16%, var(--surface)); color: var(--c); flex: none; }
 .card b { display: block; font-size: 16.5px; font-weight: 600; }
 .card span { display: block; font-size: 13px; color: var(--text-3); }
 .card.all { grid-column: 1 / -1; }
@@ -79,6 +79,12 @@ footer { margin-top: 24px; font-size: 13px; color: var(--text-3); }
     <a class="card" href="dashboard/dialysis.html" style="--c: var(--s6)"><span class="ic">HD</span><div><b>ไตเทียม</b><span>ครั้งบริการและรายได้</span></div></a>
     <a class="card" href="dashboard/thai-medicine.html" style="--c: var(--s4)"><span class="ic">TM</span><div><b>แพทย์แผนไทย</b><span>ครั้งบริการและรายได้</span></div></a>
     <a class="card" href="dashboard/physio.html" style="--c: var(--s2)"><span class="ic">PT</span><div><b>กายภาพบำบัด</b><span>ครั้งบริการและรายได้</span></div></a>
+  </nav>
+
+  <h2 style="margin-top:30px">สำหรับผู้บริหาร</h2>
+  <p class="note">ข้อมูลการเงินการคลังระดับจังหวัด</p>
+  <nav class="grid" aria-label="แดชบอร์ดผู้บริหาร">
+    <a class="card all" href="cfo/" style="--c: #10406f"><span class="ic">CFO</span><div><b>สถานการณ์การเงินการคลัง จังหวัดร้อยเอ็ด</b><span>Risk Scoring · Planfin · เงินบำรุง · 7 Risk Plus · ต้นทุนต่อหน่วย · เงินโอน สปสช. ของโรงพยาบาล 20 แห่ง</span></div><span class="go">เปิดดู →</span></a>
   </nav>
 
   <section class="about">
