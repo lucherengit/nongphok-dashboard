@@ -135,3 +135,9 @@ const DataStore = (() => {
 
   return { load, beds, boot, today };
 })();
+
+// ปุ่ม "หน้าแรกโรงพยาบาล" ในเมนู: มีหน้าแรกเฉพาะเมื่อแดชบอร์ดอยู่ในโฟลเดอร์ย่อยของเว็บโรงพยาบาล (เช่น www.nphosp.org/dashboard/)
+// ซ่อนเมื่อเปิดจาก GitHub Pages หรือทดสอบในเครื่อง ซึ่งโฟลเดอร์ชั้นบนไม่ใช่หน้าแรกของโรงพยาบาล
+if (/github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || location.protocol === 'file:') {
+  document.querySelectorAll('[data-hospital-home]').forEach((a) => (a.hidden = true));
+}

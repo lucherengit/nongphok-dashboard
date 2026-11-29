@@ -7,7 +7,7 @@
 """
 import os, re
 
-VERSION = "10"
+VERSION = "11"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = lambda p: open(os.path.join(ROOT, "templates", p), encoding="utf-8").read()
 
@@ -24,7 +24,9 @@ PAGES = [
 
 
 def nav(current):
-    a = ['  <a href="index.html"%s style="--c: var(--text)">ภาพรวม</a>' % (' aria-current="page"' if current == "index" else "")]
+    # ลิงก์กลับหน้าแรกของเว็บโรงพยาบาล (โฟลเดอร์ชั้นบน): store.js ซ่อนให้เมื่อเปิดจากที่ที่ไม่มีหน้าแรก เช่น GitHub Pages
+    a = ['  <a class="home" href="../" data-hospital-home>‹ หน้าแรกโรงพยาบาล</a>',
+         '  <a href="index.html"%s style="--c: var(--text)">ภาพรวม</a>' % (' aria-current="page"' if current == "index" else "")]
     for key, f, name, color, *_ in PAGES:
         a.append('  <a href="%s"%s style="--c: %s"><i></i>%s</a>' % (f, ' aria-current="page"' if current == key else "", color, name))
     return '<nav class="sitenav" aria-label="เมนูหลัก"><div class="wrap">\n' + "\n".join(a) + "\n</div></nav>"

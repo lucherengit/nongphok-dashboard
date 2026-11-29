@@ -120,3 +120,5 @@ details summary { cursor: pointer; font-weight: 600; font-size: 15px; }
 .showing { font-size: 14px; color: var(--text-2); margin-left: auto; }
 .showing b { color: var(--text); }
 @media (max-width: 600px) { .showing { margin-left: 0; width: 100%; } }
+.sitenav a.home { color: var(--text-2); padding-right: 14px; margin-right: 6px; border-right: 1px solid var(--border); border-bottom-color: transparent; }
+.sitenav a.home[hidden] { display: none; }
