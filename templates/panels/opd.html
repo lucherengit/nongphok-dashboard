@@ -1,0 +1,31 @@
+  <section class="grid" id="p-opd">
+    <article class="card c8" style="--c: var(--s1)">
+      <h2><span class="tag"></span>ผู้ป่วยนอกรายวัน</h2>
+      <p class="note" id="opdNote"></p>
+      <div class="legend"><span><i class="line" style="background:var(--s1)"></i>รวมทั้งหมด</span><span><i class="line" style="background:var(--s2)"></i>มาตามนัด</span><span><i class="box"></i>ช่วงที่เลือก</span></div>
+      <div class="chart" id="opdLine"></div>
+    </article>
+    <article class="card c4" style="--c: var(--s1)">
+      <h2><span class="tag"></span>สิทธิการรักษา</h2>
+      <p class="note">สัดส่วนครั้งบริการแยกกลุ่มสิทธิ ในช่วงที่เลือก</p>
+      <div class="donut-wrap"><div class="chart" id="insDonut"></div><div class="ins-list" id="insList"></div></div>
+    </article>
+    <article class="card c7" style="--c: var(--s1)">
+      <h2><span class="tag"></span><span id="opdHourTitle"></span></h2>
+      <p class="note" id="opdHourNote"></p>
+      <div class="legend" id="opdHourLegend"></div>
+      <div class="chart" id="opdHour"></div>
+    </article>
+    <article class="card c5" style="--c: var(--s2)">
+      <h2><span class="tag"></span>อายุและเพศ</h2>
+      <p class="note">จำนวนครั้งบริการแยกกลุ่มอายุ ในช่วงที่เลือก</p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>ชาย</span><span><i style="background:var(--s2)"></i>หญิง</span></div>
+      <div class="chart" id="pyramid"></div>
+    </article>
+    <article class="card" style="--c: var(--s3)">
+      <h2><span class="tag"></span>จุดบริการที่มีผู้มารับบริการมากที่สุด</h2>
+      <p class="note">10 แผนกแรก เรียงตามจำนวนครั้งบริการ</p>
+      <div class="chart" id="dept"></div>
+    </article>
+    <article class="card"><details><summary>ตารางผู้ป่วยนอกรายวัน</summary><div class="scroll" style="margin-top:10px"><table class="t" id="opdTable"></table></div></details></article>
+  </section>

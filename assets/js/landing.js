@@ -14,6 +14,7 @@ const tip = $('tip');
 const showTip = (ev, t) => { tip.textContent = t; tip.style.opacity = 1; const w = tip.offsetWidth; let x = ev.clientX + 12; if (x + w > innerWidth - 8) x = ev.clientX - w - 12; tip.style.left = x + 'px'; tip.style.top = (ev.clientY + 14) + 'px'; };
 const hideTip = () => (tip.style.opacity = 0);
 
+const PAGE_FILE = { opd: 'opd.html', er: 'er.html', dn: 'dental.html', ipd: 'ipd.html', hd: 'dialysis.html', ttm: 'thai-medicine.html', pt: 'physio.html' };
 const DEPTS = [
   { k: 'opd', name: 'ผู้ป่วยนอก', ic: 'OP', c: 'var(--s1)', u: 'ครั้ง', d: 'ครั้งบริการรวมทั้งโรงพยาบาล' },
   { k: 'er', name: 'ห้องฉุกเฉิน', ic: 'ER', c: 'var(--tri-1)', u: 'ครั้ง', d: 'ผู้มารับบริการห้องฉุกเฉิน' },
@@ -98,7 +99,7 @@ function start(D) {
   const host = $('cards'); host.replaceChildren();
   for (const t of DEPTS) {
     const m = series[t.k];
-    const a = document.createElement('a'); a.className = 'dept'; a.href = 'dashboard.html#' + t.k; a.style.setProperty('--c', t.c);
+    const a = document.createElement('a'); a.className = 'dept'; a.href = PAGE_FILE[t.k]; a.style.setProperty('--c', t.c);
     const top = document.createElement('div'); top.className = 'top';
     const ic = document.createElement('span'); ic.className = 'ic'; ic.textContent = t.ic;
     const hd = document.createElement('div'); const h3 = document.createElement('h3'); h3.textContent = t.name; const dd = document.createElement('div'); dd.className = 'd'; dd.textContent = t.d; hd.append(h3, dd); top.append(ic, hd);

@@ -47,7 +47,13 @@ const emptyMsg = (host, msg) => { host.replaceChildren(); const p = document.cre
 const utcToTh = (u) => { if (!u) return null; const d = new Date(String(u).replace(' ', 'T') + (/[zZ+]/.test(String(u).slice(10)) ? '' : 'Z')); return isNaN(d) ? null : d; };
 const thTime = (d) => d ? d.toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' น.' : '—';
 
+const PAGE_ID = document.body.dataset.page || 'opd';
+const PAGE_COLOR = { opd: 'var(--s1)', er: 'var(--tri-1)', dn: 'var(--s3)', ipd: 'var(--s5)', hd: 'var(--s6)', ttm: 'var(--s4)', pt: 'var(--s2)' };
+
 function start(DATA) {
+  const PAGE = PAGE_ID;
+  for (const k of ['triage', 'pttype', 'chapters']) DATA[k] = DATA[k] || {};
+  DATA.beds = DATA.beds || { beds: 0 };
   const FETCH_DAY = DATA.fetched.slice(0, 10);
   const TODAY = FETCH_DAY;
   // statistics rows dated today are a snapshot taken before the day ended: keep them out of every count
@@ -113,19 +119,7 @@ function start(DATA) {
     setRange(s, e, 'custom');
   };
   ds.addEventListener('change', onDate); de.addEventListener('change', onDate);
-  let TAB = 'opd'; try { const t = localStorage.getItem('np-tab'); if (['opd', 'er', 'dn', 'ipd', 'hd', 'ttm', 'pt'].includes(t)) TAB = t; } catch (e) {}
-  { const h = location.hash.slice(1); if (['opd', 'er', 'dn', 'ipd', 'hd', 'ttm', 'pt'].includes(h)) TAB = h; }
-  addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h !== TAB && ['opd', 'er', 'dn', 'ipd', 'hd', 'ttm', 'pt'].includes(h)) setTab(h); });
-  const tabBtns = [...document.querySelectorAll('.tabs button')];
-  function setTab(t, focus) {
-    TAB = t; try { localStorage.setItem('np-tab', t); history.replaceState(null, '', '#' + t); } catch (e) {}
-    render();
-    if (focus) $('tab-' + t).focus();
-  }
-  tabBtns.forEach((b, i) => {
-    b.addEventListener('click', () => setTab(b.dataset.tab));
-    b.addEventListener('keydown', (ev) => { const d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0; if (d) { ev.preventDefault(); setTab(tabBtns[(i + d + tabBtns.length) % tabBtns.length].dataset.tab, true); } });
-  });
+  const TAB = PAGE;
   function setRange(s, e, k) {
     state = { s, e, k };
     try { localStorage.setItem('np-range4', JSON.stringify(state)); } catch (err) {}
@@ -155,6 +149,12 @@ function start(DATA) {
     m.refOut = m.refDays ? sumBy(DATA.refer.filter((r) => r[1] === 'out'), s, e, 3) : (m.opdDays ? 0 : null);
     m.dentDays = daysWith(DATA.dental, s, e);
     m.dental = m.dentDays ? sumBy(DATA.dental, s, e, 1) : null;
+    m.inc = m.opdDays ? sumBy(DATA.opd, s, e, 4) : null;
+    m.nonU = sumBy(DATA.er.filter((r) => r[1] === '5'), s, e, 2);
+    m.dnNew = m.dentDays ? sumBy(DATA.dental, s, e, 2) : null;
+    m.proc = m.dentDays ? sumBy(DATA.dproc, s, e, 2) : null;
+    const rv = DATA.revisit.filter((r) => inR(r[0], s, e) && !EST.er.has(r[0]));
+    m.rvT = rv.reduce((a, r) => a + r[1], 0); m.rvN = rv.reduce((a, r) => a + r[2], 0);
     return m;
   }
   function baseline(s, e) {
@@ -162,13 +162,14 @@ function start(DATA) {
       const prev = [7, 14, 21, 28].map((k) => addDays(s, -k)).filter((d) => d >= MIN);
       const ms = prev.map((d) => metrics(d, d));
       const avg = (k) => { const v = ms.map((m) => m[k]).filter((x) => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-      return { label: 'ค่าเฉลี่ยวัน' + DOW[parse(s).getUTCDay()] + ' 4 สัปดาห์ก่อน', m: { opd: avg('opd'), adm: avg('adm'), er: avg('er'), refOut: avg('refOut'), dental: avg('dental'), census: avg('census'), occ: avg('occ') } };
+      const o = {}; Object.keys(metrics(s, s)).forEach((k) => (o[k] = avg(k)));
+      return { label: 'ค่าเฉลี่ยวัน' + DOW[parse(s).getUTCDay()] + ' 4 สัปดาห์ก่อน', m: o };
     }
     const n = span(s, e), ps = addDays(s, -n), pe = addDays(s, -1);
     if (ps < MIN) return null;
     return { label: 'ค่าเฉลี่ยต่อวันของช่วง ' + n + ' วันก่อนหน้า', m: metrics(ps, pe), perDay: true };
   }
-  const DAYS = { opd: 'opdDays', adm: 'ipdDays', er: 'erDays', refOut: 'refDays', dental: 'dentDays' };
+  const DAYS = { opd: 'opdDays', inc: 'opdDays', adm: 'ipdDays', dis: 'ipdDays', er: 'erDays', severe: 'erDays', refOut: 'refDays', dental: 'dentDays', dnNew: 'dentDays', proc: 'dentDays' };
   const rate = (m, k, perDay) => { if (m[k] == null) return null; if (!perDay || !DAYS[k]) return m[k]; const d = m[DAYS[k]]; return d ? m[k] / d : null; };
   const deltaText = (cur, base) => {
     if (cur == null || base == null || base === 0) return null;
@@ -191,16 +192,37 @@ function start(DATA) {
     const j = (...a) => a.filter(Boolean).join(' · ');
     const estN = (set) => [...set].filter((d) => inR(d, s, e)).length;
     const estTxt = (set) => { const n = estN(set); return n ? (single ? 'ยอดรวมเติมจากสถิติรายชั่วโมง' : 'เติมจากสถิติรายชั่วโมง ' + n + ' วัน') : ''; };
-    const list = [
-      { c: 'var(--s1)', i: 'OP', l: 'ผู้ป่วยนอก', v: fmt(m.opd), u: 'ครั้ง', k: 'opd', s: j(onDay, single ? (m.opdKnown ? 'มาตามนัด ' + pct(m.appt / m.opdKnown * 100) : '') : m.opdDays ? 'เฉลี่ย ' + fmt(m.opd / m.opdDays) + ' ครั้งต่อวัน' : '', cover(m.opdDays), estTxt(EST.opd)) },
-      { c: 'var(--s5)', i: 'IP', l: 'รับไว้เป็นผู้ป่วยใน', v: m.ipdDays ? fmt(m.adm) : view.today && ipLast ? fmt(ipLast[1]) : '—', u: 'ราย', k: 'adm', s: m.ipdDays ? j(onDay, 'จำหน่าย ' + fmt(m.dis) + ' · คงพยาบาล ' + fmt(m.census, single ? 0 : 1) + (single ? ' ราย' : ' ราย/วัน'), cover(m.ipdDays)) : (ipLast ? (view.today ? 'ของ ' + thDate(ipLast[0]) + ' (ข้อมูลผู้ป่วยในล่าสุด)' : 'ไม่มีข้อมูลในช่วงนี้ · ล่าสุด ' + thDate(ipLast[0])) : '') },
-      { c: 'var(--tri-1)', i: 'ER', l: 'ห้องฉุกเฉิน', v: fmt(m.er), u: 'ครั้ง', k: 'er', s: j(onDay, m.erKnown ? 'ระดับ 1–2 (วิกฤต/ฉุกเฉิน) ' + pct(m.severe / m.erKnown * 100) : '', cover(m.erDays), estTxt(EST.er)) },
-      { c: 'var(--s4)', i: 'BD', l: occLabel, v: pct(occV), u: '', k: occK, s: occNote || '' },
-      { c: 'var(--s6)', i: 'RF', l: 'ส่งต่อออก', v: fmt(m.refOut), u: 'ราย', k: 'refOut', s: m.refDays ? j(onDay) : 'ข้อมูลล่าสุด ' + thDate(lastOf(DATA.refer)) },
-      { c: 'var(--s3)', i: 'DT', l: 'ทันตกรรม', v: fmt(m.dental), u: 'ครั้ง', k: 'dental', s: m.dentDays ? j(onDay, estTxt(EST.dental)) : 'ไม่มีบริการทันตกรรมในวันที่เลือก' },
-    ];
+    const C = PAGE_COLOR[PAGE];
+    const LISTS = {
+      opd: [
+        { c: C, i: 'OP', l: 'ครั้งบริการ', v: fmt(m.opd), u: 'ครั้ง', k: 'opd', s: j(single ? '' : m.opdDays ? 'เฉลี่ย ' + fmt(m.opd / m.opdDays) + ' ครั้งต่อวัน' : '', cover(m.opdDays), estTxt(EST.opd)) },
+        { c: 'var(--s2)', i: 'AP', l: 'มาตามนัด', v: m.opdKnown ? pct(m.appt / m.opdKnown * 100) : '—', u: '', k: null, s: m.opdKnown ? fmt(m.appt) + ' จาก ' + fmt(m.opdKnown) + ' ครั้ง' : '' },
+        { c: 'var(--s4)', i: '฿', l: 'รายได้ผู้ป่วยนอก', v: fmt(m.inc), u: 'บาท', k: 'inc', s: m.opdKnown ? 'เฉลี่ย ' + fmt(m.inc / m.opdKnown) + ' บาทต่อครั้ง' : '' },
+        { c: 'var(--s6)', i: 'RF', l: 'ส่งต่อออก', v: fmt(m.refOut), u: 'ราย', k: 'refOut', s: 'ทั้งโรงพยาบาล' },
+      ],
+      er: [
+        { c: C, i: 'ER', l: 'ครั้งบริการ', v: fmt(m.er), u: 'ครั้ง', k: 'er', s: j(single ? '' : m.erDays ? 'เฉลี่ย ' + fmt(m.er / m.erDays, 1) + ' ครั้งต่อวัน' : '', cover(m.erDays), estTxt(EST.er)) },
+        { c: 'var(--tri-1)', i: '1–2', l: 'วิกฤต/ฉุกเฉิน (ระดับ 1–2)', v: m.erKnown ? fmt(m.severe) : '—', u: 'ครั้ง', k: 'severe', s: m.erKnown ? pct(m.severe / m.erKnown * 100) + ' ของผู้มาห้องฉุกเฉิน' : '' },
+        { c: 'var(--s2)', i: 'RV', l: 'มาซ้ำที่ห้องฉุกเฉิน*', v: m.rvT ? pct(m.rvN / m.rvT * 100) : '—', u: '', k: null, s: m.rvT ? fmt(m.rvN) + ' จาก ' + fmt(m.rvT) + ' ครั้ง' : '' },
+        { c: 'var(--tri-0)', i: 'W', l: 'ไม่เร่งด่วน (ขาว)', v: m.erKnown ? pct(m.nonU / m.erKnown * 100) : '—', u: '', k: null, s: m.erKnown ? fmt(m.nonU) + ' ครั้ง · ควรรับบริการที่ผู้ป่วยนอก' : '' },
+      ],
+      dn: [
+        { c: C, i: 'DT', l: 'ครั้งบริการ', v: m.dentDays ? fmt(m.dental) : '—', u: 'ครั้ง', k: 'dental', s: m.dentDays ? estTxt(EST.dental) : 'ไม่มีบริการทันตกรรมในวันที่เลือก' },
+        { c: 'var(--s2)', i: 'NP', l: 'ผู้ป่วยใหม่', v: m.dentDays ? fmt(m.dnNew) : '—', u: 'คน', k: 'dnNew', s: m.dental ? pct(m.dnNew / m.dental * 100, 0) + ' ของครั้งบริการ' : '' },
+        { c: 'var(--s4)', i: 'PR', l: 'หัตถการ', v: m.dentDays ? fmt(m.proc) : '—', u: 'รายการ', k: 'proc', s: m.dental ? 'เฉลี่ย ' + fmt(m.proc / m.dental, 1) + ' รายการต่อครั้ง' : '' },
+        { c: C, i: 'AV', l: 'เฉลี่ยต่อวันที่เปิดบริการ', v: m.dentDays ? fmt(m.dental / m.dentDays, 1) : '—', u: 'ครั้ง/วัน', k: null, s: m.dentDays ? 'เปิดบริการ ' + m.dentDays + ' วัน' : '' },
+      ],
+      ipd: [
+        { c: C, i: 'IN', l: 'รับใหม่', v: m.ipdDays ? fmt(m.adm) : '—', u: 'ราย', k: 'adm', s: m.ipdDays ? cover(m.ipdDays).replace(/^ · /, '') : ipLast ? 'ไม่มีข้อมูลในช่วงนี้ · ล่าสุด ' + thDate(ipLast[0]) : '' },
+        { c: 'var(--s2)', i: 'DC', l: 'จำหน่าย', v: m.ipdDays ? fmt(m.dis) : '—', u: 'ราย', k: 'dis', s: m.ipdDays ? 'คงพยาบาล ' + fmt(m.census, single ? 0 : 1) + (single ? ' ราย สิ้นวัน' : ' ราย/วัน โดยเฉลี่ย') : '' },
+        { c: 'var(--s4)', i: 'BD', l: occLabel, v: pct(occV), u: '', k: occK, s: occNote || '' },
+        { c: C, i: 'NOW', l: 'ผู้ป่วยในขณะนี้', v: bedNow ? fmt(bedNow.occ) : '—', u: 'ราย', k: null, s: bedNow ? pct(bedNow.occ / IPD_BEDS * 100) + ' ของ ' + IPD_BEDS + ' เตียง · ' + thTime(BED_AT) : '' },
+        { c: 'var(--s6)', i: 'RF', l: 'ส่งต่อออก', v: fmt(m.refOut), u: 'ราย', k: 'refOut', s: 'ทั้งโรงพยาบาล' },
+      ],
+    };
+    const list = LISTS[PAGE] || [];
     for (const k of list) {
-      const d = document.createElement('div'); d.className = 'kpi'; d.style.setProperty('--c', k.c); const tb = { opd: 'opd', er: 'er', dental: 'dn', adm: 'ipd', occ: 'ipd', refOut: 'ipd' }[k.i === 'BD' ? 'occ' : k.k]; if (tb) { d.dataset.tab = tb; d.classList.toggle('on', tb === TAB); d.tabIndex = 0; d.setAttribute('role', 'button'); d.addEventListener('click', () => setTab(tb)); d.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); setTab(tb); } }); }
+      const d = document.createElement('div'); d.className = 'kpi'; d.style.setProperty('--c', k.c);
       const l = document.createElement('div'); l.className = 'l';
       const dot = document.createElement('span'); dot.className = 'dot'; dot.textContent = k.i; l.append(dot, document.createTextNode(k.l));
       const v = document.createElement('div'); v.className = 'v'; v.textContent = k.v;
@@ -423,6 +445,7 @@ function start(DATA) {
   const CQ_FILL = { ok: 'var(--st-ok)', est: 'url(#cqHatch)', miss: 'var(--st-miss)', none: 'var(--surface-2)', wait: 'var(--surface)' };
   function completeness(s, e) {
     const host = $('cq'); host.replaceChildren();
+    const ROWS = SVC[PAGE] ? [{ l: SVC[PAGE].name + ' (ข้อมูลรายแผนก)', f: (d) => DEPT_DAYS.has(d) ? ['ok', (SVC[PAGE].by.get(d) || [])[1]] : ['miss'] }] : { opd: [0, 1], er: [2], dn: [3], ipd: [4] }[PAGE].map((i) => CQ[i]);
     let ws = s, we = e; if (span(s, e) < 30) { ws = addDays(e, -29); }
     if (ws < MIN) ws = MIN;
     const D = []; for (let d = ws; d <= we; d = addDays(d, 1)) D.push(d);
@@ -430,13 +453,13 @@ function start(DATA) {
     const svg = el('svg', { width: W, height: 10, role: 'img', 'aria-label': 'ตารางสีความครบถ้วนของข้อมูลรายวัน' }, host);
     const defs = el('defs', {}, svg); const pat = el('pattern', { id: 'cqHatch', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
     el('rect', { width: 6, height: 6, style: 'fill: color-mix(in oklab, var(--st-est) 45%, var(--surface))' }, pat); el('rect', { width: 3, height: 6, style: 'fill: var(--st-est)' }, pat);
-    const left = Math.ceil(measure(svg, CQ.map((r) => r.l))) + 12;
-    const counts = CQ.map((row) => { const c = { ok: 0, est: 0, miss: 0, none: 0, wait: 0 }; D.forEach((d) => c[cqStatus(row, d)[0]]++); return c; });
+    const left = Math.ceil(measure(svg, ROWS.map((r) => r.l))) + 12;
+    const counts = ROWS.map((row) => { const c = { ok: 0, est: 0, miss: 0, none: 0, wait: 0 }; D.forEach((d) => c[cqStatus(row, d)[0]]++); return c; });
     const sumTxt = counts.map((c) => [c.est ? 'เติม ' + c.est : '', c.miss ? 'ขาด ' + c.miss : '', c.wait ? 'รอ ' + c.wait : ''].filter(Boolean).join(' · ') || 'ครบทุกวัน');
     const right = Math.ceil(measure(svg, sumTxt)) + 14;
-    const cw = (W - left - right) / D.length, H = top + CQ.length * (rowH + gap) + 22;
+    const cw = (W - left - right) / D.length, H = top + ROWS.length * (rowH + gap) + 22;
     svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    CQ.forEach((row, ri) => {
+    ROWS.forEach((row, ri) => {
       const y0 = top + ri * (rowH + gap);
       txt(svg, left - 10, y0 + rowH / 2 + 4, row.l, { 'text-anchor': 'end', style: 'fill: var(--text-2)' });
       txt(svg, W - right + 10, y0 + rowH / 2 + 4, sumTxt[ri], { style: 'fill: var(--text-2)' });
@@ -492,7 +515,7 @@ function start(DATA) {
       const b = svcSum(v, addDays(s, -n), addDays(s, -1));
       if (b.days && cur.days) base = { vn: b.vn / b.days * cur.days, hn: b.hn / b.days * cur.days, inc: b.inc / b.days * cur.days, perDay: b }, bl = 'ช่วง ' + n + ' วันก่อนหน้า (เทียบเฉลี่ยต่อวัน)';
     }
-    const host = $('svcKpis'); host.replaceChildren();
+    const host = $('kpis'); host.replaceChildren();
     const cover = !single && cur.days < n ? 'มีข้อมูล ' + cur.days + ' จาก ' + n + ' วัน' : '';
     const tiles = [
       { i: 'VN', l: 'ครั้งบริการ', v: cur.days ? fmt(cur.vn) : '—', u: 'ครั้ง', k: 'vn', s: [single ? (cur.days && !cur.open ? 'ไม่มีบริการวันนี้' : '') : '', cover].filter(Boolean).join(' · ') },
@@ -543,40 +566,24 @@ function start(DATA) {
     const msgs = [];
     if (e0 >= TODAY) msgs.push((view.today ? 'วันนี้ (' + thDate(TODAY) + ') ยังไม่มีสถิติบริการ: ' : 'ไม่นับวันนี้ (' + thDate(TODAY) + '): ') + 'โรงพยาบาลส่งสถิติของแต่ละวันในเช้าวันถัดไป (รอบล่าสุด ' + thTime(SYNC) + ') ' + (view.today ? 'ตัวเลขและกราฟด้านล่างจึงเป็นของวันล่าสุดที่ข้อมูลครบ คือ ' + thLong(LATEST) + ' ส่วนอัตราครองเตียงเป็นสถานะเตียงขณะนี้' : 'ตัวเลขในช่วงนี้นับถึง ' + thDate(LATEST)));
     const ce = e < TODAY ? e : addDays(TODAY, -1);
-    const estDays = [...EST.opd].filter((d) => inR(d, s, ce)).length;
-    const ipdMiss = []; for (let d = s; d <= ce && d <= lastIPD; d = addDays(d, 1)) if (!ipdSet.has(d)) ipdMiss.push(d);
-    const ipdWait = ce > lastIPD ? span(lastIPD > s ? addDays(lastIPD, 1) : s, ce) : 0;
     const gap = [];
-    if (estDays) gap.push('ยอดผู้ป่วยนอก ห้องฉุกเฉิน และทันตกรรม ' + estDays + ' วันเติมจากสถิติรายชั่วโมง เพราะยอดรายวันขาดหรือส่งไม่ครบ (วันเหล่านี้ไม่มีรายละเอียดนัด สิทธิ แผนก อายุ และรายได้)');
-    if (ipdMiss.length) gap.push('ผู้ป่วยในไม่มีข้อมูล ' + ipdMiss.length + ' วัน ค่าเฉลี่ยคิดจากวันที่มีข้อมูล');
-    if (ipdWait > 0) gap.push('ผู้ป่วยในยังไม่ส่ง ' + ipdWait + ' วันล่าสุด (ข้อมูลล่าสุด ' + thDate(lastIPD) + ')');
+    const estSet = { opd: EST.opd, er: EST.er, dn: EST.dental }[PAGE];
+    if (estSet) { const n1 = [...estSet].filter((d) => inR(d, s, ce)).length; if (n1) gap.push('ยอดรวม ' + n1 + ' วันเติมจากสถิติรายชั่วโมง เพราะยอดรายวันขาดหรือส่งไม่ครบ ' + { opd: '(วันเหล่านี้ไม่มีรายละเอียดนัด สิทธิ แผนก อายุ และรายได้)', er: '(วันเหล่านี้ไม่มีรายละเอียดระดับความเร่งด่วนและกลุ่มโรค)', dn: '(วันเหล่านี้ไม่มีรายละเอียดผู้ป่วยใหม่และหัตถการ)' }[PAGE]); }
+    if (PAGE === 'ipd') {
+      const ipdMiss = []; for (let d = s; d <= ce && d <= lastIPD; d = addDays(d, 1)) if (!ipdSet.has(d)) ipdMiss.push(d);
+      const ipdWait = ce > lastIPD ? span(lastIPD > s ? addDays(lastIPD, 1) : s, ce) : 0;
+      if (ipdMiss.length) gap.push('ไม่มีข้อมูลผู้ป่วยใน ' + ipdMiss.length + ' วัน ค่าเฉลี่ยคิดจากวันที่มีข้อมูล');
+      if (ipdWait > 0) gap.push('โรงพยาบาลยังไม่ส่งข้อมูลผู้ป่วยใน ' + ipdWait + ' วันล่าสุด (ข้อมูลล่าสุด ' + thDate(lastIPD) + ')');
+    }
+    if (SVC[PAGE]) { let n2 = 0; for (let d = s; d <= ce; d = addDays(d, 1)) if (!DEPT_DAYS.has(d)) n2++; if (n2) gap.push('ไม่มีข้อมูลรายแผนก ' + n2 + ' วันในช่วงนี้'); }
     if (gap.length) msgs.push('ข้อมูลไม่ครบในช่วงนี้: ' + gap.join(' · ') + ' — ดูรายละเอียดในตาราง “ความครบถ้วนของข้อมูลรายวัน”');
     banner.hidden = !msgs.length;
     for (const t of msgs) { const p = document.createElement('p'); p.textContent = t; banner.appendChild(p); }
 
     const m = metrics(s, e), b = baseline(s, e < TODAY ? e : addDays(TODAY, -1));
-    kpis(m, b, s, e, view);
+    if (!SVC[PAGE]) kpis(m, b, s, e, view);
     completeness(s0, e0);
-
-    const lede = $('lede'); lede.replaceChildren();
-    const parts = [];
-    if (view.today && bedNow) parts.push(['ขณะนี้มีผู้ป่วยใน ', null], [fmt(bedNow.occ) + ' ราย (' + pct(bedNow.occ / IPD_BEDS * 100) + ' ของ ' + IPD_BEDS + ' เตียง)', 1], [' · ข้อมูลบริการล่าสุด ' + thDay(LATEST) + ': ', null]);
-    if (m.opd != null) parts.push([single ? 'ผู้ป่วยนอก ' : 'ผู้ป่วยนอกเฉลี่ย ', null], [fmt(single ? m.opd : m.opd / m.opdDays) + (single ? ' ครั้ง' : ' ครั้งต่อวัน'), 1]);
-    const ro = b && rate(m, 'opd', b.perDay), rb = b && rate(b.m, 'opd', b.perDay);
-    if (ro != null && rb) { const d = (ro - rb) / rb * 100; parts.push([' (' + (d >= 0 ? 'มากกว่า' : 'น้อยกว่า') + b.label + ' ', null], [Math.abs(d).toFixed(0) + '%', 1], [')', null]); }
-    if (m.er) parts.push([' · ห้องฉุกเฉิน ', null], [fmt(m.er) + ' ครั้ง', 1]);
-    if (m.adm != null) parts.push([' · รับไว้นอน ', null], [fmt(m.adm) + ' ราย', 1]);
-    if (!parts.length) parts.push(['ยังไม่มีข้อมูลในช่วงที่เลือก', null]);
-    parts.forEach(([t, bold]) => { const x = bold ? document.createElement('b') : document.createTextNode(t); if (bold) x.textContent = t; lede.appendChild(x); });
-
-    trendWin = view.today ? [LATEST, TODAY] : [s, e0];
-    const panelOf = (t) => (SVC[t] ? 'svc' : t);
-    tabBtns.forEach((b) => { const on = b.dataset.tab === TAB; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
-    ['opd', 'er', 'dn', 'ipd', 'svc'].forEach((p) => ($('p-' + p).hidden = p !== panelOf(TAB)));
-    $('p-svc').setAttribute('aria-labelledby', SVC[TAB] ? 'tab-' + TAB : 'tab-hd');
-    for (const k in SVC) { const v = svcSum(SVC[k], s, e); $('cnt-' + k).textContent = v.days ? fmt(v.vn) : ''; }
-    $('cnt-opd').textContent = m.opd != null ? fmt(m.opd) : ''; $('cnt-er').textContent = m.er != null ? fmt(m.er) : '';
-    $('cnt-dn').textContent = m.dental != null ? fmt(m.dental) : ''; $('cnt-ipd').textContent = m.ipdDays ? 'รับ ' + fmt(m.adm) : '';
+    trendWin = [s, e0];
     const winNote = (n < 14 ? 'แสดง 30 วันล่าสุดถึงวันที่เลือก แถบสีคือช่วงที่เลือก' : 'ช่วงที่เลือก') + ' · ชี้ที่กราฟเพื่อดูค่ารายวัน';
     const pre = (set, d) => (set.has(d) ? '≈' : '');
     const days = []; for (let d = e; d >= s; d = addDays(d, -1)) days.push(d);
@@ -605,10 +612,6 @@ function start(DATA) {
       const tri = topN(DATA.er, s, e, 1, 2, 9).map(([lv, v]) => ({ lv, v, name: DATA.triage[lv] || lv })).sort((a, b) => (a.lv === '?') - (b.lv === '?') || (a.lv === '0') - (b.lv === '0') || a.lv.localeCompare(b.lv));
       const erT = tri.reduce((a, x) => a + x.v, 0);
       hbar($('triage'), tri, { aria: 'แผนภูมิแท่งห้องฉุกเฉินตามระดับ', label: (r) => r.name.length > 28 ? r.name.slice(0, 28) + '…' : r.name, tipTitle: (r) => r.name, value: (r) => r.v, valueText: (r) => fmt(r.v) + ' (' + pct(r.v / erT * 100, 0) + ')', color: (r) => TRI_C[r.lv] || 'var(--tri-0)', stroke: (r) => (r.lv === '5' ? 'var(--axis)' : 'none'), tip: (r, c) => [{ c, l: 'ครั้ง', v: fmt(r.v) }], empty: 'ไม่มีข้อมูลห้องฉุกเฉินในช่วงนี้' });
-      const rv = DATA.revisit.filter((r) => inR(r[0], s, e) && !EST.er.has(r[0])); const rvT = rv.reduce((a, r) => a + r[1], 0), rvN = rv.reduce((a, r) => a + r[2], 0);
-      const nonU = (tri.find((x) => x.lv === '5') || {}).v || 0, known = tri.filter((x) => x.lv !== '?').reduce((a, x) => a + x.v, 0);
-      const mini = $('erMini'); mini.replaceChildren();
-      [['มาซ้ำที่ห้องฉุกเฉิน*', rvT ? pct(rvN / rvT * 100) : '—'], ['ไม่เร่งด่วน (ขาว)', known ? pct(nonU / known * 100) : '—']].forEach(([k, x]) => { const d = document.createElement('div'); const a1 = document.createElement('div'); a1.className = 'k'; a1.textContent = k; const b1 = document.createElement('div'); b1.className = 'x'; b1.textContent = x; d.append(a1, b1); mini.appendChild(d); });
       HP = { id: 'erHour', series: 'er', name: 'ห้องฉุกเฉิน', excl: '' }; hours(s, e);
       hbar($('erdx'), topN(DATA.erdx, s, e, 1, 2, 8), { aria: 'แผนภูมิแท่งกลุ่มโรคห้องฉุกเฉิน', label: (r) => DATA.chapters[r[0]] || r[0], value: (r) => r[1], valueText: (r) => fmt(r[1]), color: () => 'var(--s3)', tip: (r, c) => [{ c, l: 'ICD-10 หมวด ' + r[0], v: fmt(r[1]) + ' ครั้ง' }] });
       tableFill('erTable', ['วันที่', 'รวม', 'ระดับ 1–2', 'ระดับ 3', 'ระดับ 4–5', 'มาซ้ำ*'], days.map((d) => { const x = erDay[d], r = RV.get(d), est = EST.er.has(d); return [thDay(d), x ? pre(EST.er, d) + fmt(x.t) : '—', x && !est ? fmt(x.sev) : '—', x && !est ? fmt(x.u3) : '—', x && !est ? fmt(x.lo) : '—', r && !est ? fmt(r[2]) : '—']; }), [1, 2, 3, 4, 5]);
@@ -677,9 +680,11 @@ async function getJSON(path) {
 
 async function loadLive() {
   const q = '?hcode=' + HCODE + '&days=90&limit=10000';
-  const keys = Object.keys(EP);
+  const NEED = { opd: ['opd', 'ins', 'demo', 'dept', 'hourly', 'refer'], er: ['opd', 'er', 'erdx', 'revisit', 'hourly'], dn: ['opd', 'dental', 'dproc', 'hourly'],
+    ipd: ['opd', 'ipd', 'wards', 'refer'], hd: ['opd', 'dept'], ttm: ['opd', 'dept'], pt: ['opd', 'dept'] };
+  const keys = Object.keys(EP).filter((k) => (NEED[PAGE_ID] || Object.keys(EP)).includes(k));
   const got = await Promise.all(keys.map((k) => getJSON(EP[k] + q)));
-  const R = {}; keys.forEach((k, i) => (R[k] = got[i]));
+  const R = {}; Object.keys(EP).forEach((k) => (R[k] = [])); keys.forEach((k, i) => (R[k] = got[i]));
   const beds = (await getJSON('analytics/bed-ward-summary?province_code=45&group_by=hospital&hospital_code=' + HCODE))[0] || {};
   let bw = []; try { bw = await getJSON('analytics/bed-ward-summary?province_code=45&group_by=ward&hospital_code=' + HCODE); } catch (e) {}
   const now = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19) + '+07:00';

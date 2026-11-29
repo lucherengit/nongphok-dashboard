@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ผู้ป่วยใน · โรงพยาบาลหนองพอก</title>
+<meta name="description" content="ผู้ป่วยใน โรงพยาบาลหนองพอก: รับใหม่ จำหน่าย ผู้ป่วยคงพยาบาล อัตราครองเตียง (30 เตียง) หอผู้ป่วย และการส่งต่อ">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/base.css?v=2">
+<link rel="stylesheet" href="assets/css/dashboard.css?v=2">
+</head>
+<body data-page="ipd">
+<nav class="sitenav" aria-label="เมนูหลัก"><div class="wrap">
+  <a href="index.html" style="--c: var(--text)">ภาพรวม</a>
+  <a href="opd.html" style="--c: var(--s1)"><i></i>ผู้ป่วยนอก</a>
+  <a href="er.html" style="--c: var(--tri-1)"><i></i>ห้องฉุกเฉิน</a>
+  <a href="dental.html" style="--c: var(--s3)"><i></i>ทันตกรรม</a>
+  <a href="ipd.html" aria-current="page" style="--c: var(--s5)"><i></i>ผู้ป่วยใน</a>
+  <a href="dialysis.html" style="--c: var(--s6)"><i></i>ไตเทียม</a>
+  <a href="thai-medicine.html" style="--c: var(--s4)"><i></i>แพทย์แผนไทย</a>
+  <a href="physio.html" style="--c: var(--s2)"><i></i>กายภาพบำบัด</a>
+</div></nav>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1>ผู้ป่วยใน</h1>
+      <div class="sub">โรงพยาบาลหนองพอก · ดึงข้อมูลเมื่อ <span id="fetched">…</span> <span class="badge" id="srcBadge">กำลังโหลดข้อมูลจาก API…</span></div>
+      <p class="lede" id="lede">รับใหม่ จำหน่าย ผู้ป่วยคงพยาบาล อัตราครองเตียง (30 เตียง) หอผู้ป่วย และการส่งต่อ</p>
+    </div>
+    <div class="hero-btns"><button class="toggle" id="reloadBtn" type="button">โหลดข้อมูลใหม่</button><button class="toggle" id="themeBtn" type="button">สลับโหมดสว่าง/มืด</button></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="kpis" id="kpis"></section>
+
+  <section class="controls" id="controls" aria-label="เลือกช่วงวันที่">
+    <div class="seg" id="presets"></div>
+    <div class="range">
+      <label for="dStart">ตั้งแต่</label><input type="date" id="dStart">
+      <label for="dEnd">ถึง</label><input type="date" id="dEnd">
+    </div>
+    <div class="showing" id="showing"></div>
+  </section>
+  <div class="banner" id="banner" hidden></div>
+
+  <section class="grid" id="p-ipd">
+    <article class="card c6" style="--c: var(--s5)">
+      <h2><span class="tag"></span>ผู้ป่วยคงพยาบาลสิ้นวัน (IPD 30 เตียง)</h2>
+      <p class="note" id="occNote"></p>
+      <div class="legend"><span><i class="line" style="background:var(--s1)"></i>คงพยาบาลสิ้นวัน (ราย)</span><span><i class="box"></i>ช่วงที่เลือก</span></div>
+      <div class="chart" id="occLine"></div>
+    </article>
+    <article class="card c6" style="--c: var(--s5)">
+      <h2><span class="tag"></span>รับใหม่และจำหน่ายรายวัน</h2>
+      <p class="note" id="ipdNote"></p>
+      <div class="legend"><span><i class="line" style="background:var(--s1)"></i>รับใหม่</span><span><i class="line" style="background:var(--s2)"></i>จำหน่าย</span><span><i class="box"></i>ช่วงที่เลือก</span></div>
+      <div class="chart" id="ipdLine"></div>
+    </article>
+    <article class="card c6" style="--c: var(--s5)">
+      <h2><span class="tag"></span>หอผู้ป่วย</h2>
+      <p class="note">รวมในช่วงที่เลือก · คงพยาบาลเฉลี่ยต่อวันที่มีข้อมูล</p>
+      <div class="scroll" id="wardsBox"><table class="t" id="wards"></table></div>
+    </article>
+    <article class="card c6" style="--c: var(--s6)">
+      <h2><span class="tag"></span>การส่งต่อผู้ป่วย (ทั้งโรงพยาบาล)</h2>
+      <p class="note">จำนวนผู้ป่วยแยกทิศทางและปลายทาง</p>
+      <div class="chart" id="refer"></div>
+    </article>
+    <article class="card"><details><summary>ตารางผู้ป่วยในรายวัน</summary><div class="scroll" style="margin-top:10px"><table class="t" id="ipdTable"></table></div></details></article>
+  </section>
+  <section class="grid">
+    <article class="card" style="--c: var(--st-ok)">
+      <h2><span class="tag"></span>ความครบถ้วนของข้อมูลรายวัน</h2>
+      <p class="note" id="cqNote"></p>
+      <div class="cq-legend"><span><i class="st-ok"></i>ครบ</span><span><i class="st-est"></i>ยอดรวมขาด เติมจากสถิติรายชั่วโมง</span><span><i class="st-miss"></i>ไม่มีข้อมูล</span><span><i class="st-none"></i>ไม่มีบริการ (วันหยุด)</span><span><i class="st-wait"></i>รอโรงพยาบาลส่ง</span></div>
+      <div class="chart" id="cq"></div>
+    </article>
+  </section>
+  <p class="foot" id="foot"></p>
+</main>
+<div id="tip"></div>
+<script src="assets/js/dashboard.js?v=2"></script>
+</body>
+</html>

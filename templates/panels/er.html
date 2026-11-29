@@ -1,0 +1,25 @@
+  <section class="grid" id="p-er">
+    <article class="card c8" style="--c: var(--tri-1)">
+      <h2><span class="tag"></span>ห้องฉุกเฉินรายวัน</h2>
+      <p class="note" id="erNote"></p>
+      <div class="legend"><span><i class="line" style="background:var(--s1)"></i>รวมทั้งหมด</span><span><i class="line" style="background:var(--s2)"></i>ระดับ 1–2 (วิกฤต/ฉุกเฉิน)</span><span><i class="box"></i>ช่วงที่เลือก</span></div>
+      <div class="chart" id="erLine"></div>
+    </article>
+    <article class="card c4" style="--c: var(--tri-1)">
+      <h2><span class="tag"></span>แยกระดับความเร่งด่วน</h2>
+      <p class="note">สีตามระดับคัดกรอง (triage) ของระบบ</p>
+      <div class="chart" id="triage"></div>
+    </article>
+    <article class="card c7" style="--c: var(--tri-1)">
+      <h2><span class="tag"></span><span id="erHourTitle"></span></h2>
+      <p class="note" id="erHourNote"></p>
+      <div class="legend" id="erHourLegend"></div>
+      <div class="chart" id="erHour"></div>
+    </article>
+    <article class="card c5" style="--c: var(--s3)">
+      <h2><span class="tag"></span>กลุ่มโรคที่มาห้องฉุกเฉิน</h2>
+      <p class="note">8 กลุ่มแรกตามหมวด ICD-10</p>
+      <div class="chart" id="erdx"></div>
+    </article>
+    <article class="card"><details><summary>ตารางห้องฉุกเฉินรายวัน</summary><div class="scroll" style="margin-top:10px"><table class="t" id="erTable"></table></div></details></article>
+  </section>

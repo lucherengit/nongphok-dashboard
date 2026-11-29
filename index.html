@@ -7,17 +7,29 @@
 <meta name="description" content="สรุปการให้บริการผู้ป่วยรายวันของโรงพยาบาลหนองพอก จังหวัดร้อยเอ็ด แยกตามแผนก">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/base.css?v=1">
-<link rel="stylesheet" href="assets/css/landing.css?v=1">
+<link rel="stylesheet" href="assets/css/base.css?v=2">
+<link rel="stylesheet" href="assets/css/landing.css?v=2">
 </head>
 <body>
+<!--NAV-->
+<nav class="sitenav" aria-label="เมนูหลัก"><div class="wrap">
+  <a href="index.html" aria-current="page" style="--c: var(--text)">ภาพรวม</a>
+  <a href="opd.html" style="--c: var(--s1)"><i></i>ผู้ป่วยนอก</a>
+  <a href="er.html" style="--c: var(--tri-1)"><i></i>ห้องฉุกเฉิน</a>
+  <a href="dental.html" style="--c: var(--s3)"><i></i>ทันตกรรม</a>
+  <a href="ipd.html" style="--c: var(--s5)"><i></i>ผู้ป่วยใน</a>
+  <a href="dialysis.html" style="--c: var(--s6)"><i></i>ไตเทียม</a>
+  <a href="thai-medicine.html" style="--c: var(--s4)"><i></i>แพทย์แผนไทย</a>
+  <a href="physio.html" style="--c: var(--s2)"><i></i>กายภาพบำบัด</a>
+</div></nav>
+<!--/NAV-->
 <header class="hero">
   <div class="wrap">
     <div>
       <h1>ข้อมูลบริการผู้ป่วย โรงพยาบาลหนองพอก</h1>
       <div class="sub">อ.หนองพอก จ.ร้อยเอ็ด · รหัส 11068 · <span id="asof">กำลังโหลดข้อมูล…</span> <span class="badge" id="srcBadge">กำลังโหลด…</span></div>
       <p class="lede" id="lede">สรุปการให้บริการรายวันของทุกแผนก จากข้อมูลที่โรงพยาบาลส่งเข้าระบบ HosXP Statistics ของกระทรวงสาธารณสุข</p>
-      <div class="cta"><a class="btn primary" href="dashboard.html">เปิดแดชบอร์ดเต็ม →</a><a class="btn ghost" href="#depts">ดูรายแผนก</a></div>
+      <div class="cta"><a class="btn primary" href="#depts">ดูรายแผนก ↓</a></div>
     </div>
     <div class="hero-btns"><button class="toggle" id="themeBtn" type="button">สลับโหมดสว่าง/มืด</button></div>
   </div>
@@ -33,11 +45,11 @@
   <section class="about" aria-label="เกี่ยวกับข้อมูล">
     <div><h3>ที่มาของข้อมูล</h3><p>HosXP Statistics API ของระบบ ERP Agent กระทรวงสาธารณสุข ดึงข้อมูลสดทุกครั้งที่เปิดหน้านี้</p></div>
     <div><h3>ความถี่ในการปรับปรุง</h3><p>โรงพยาบาลส่งสถิติของแต่ละวันในเช้าวันถัดไป (ราว 07:00–08:15 น.) หน้านี้จึงแสดงถึงวันล่าสุดที่ข้อมูลครบ ส่วนจำนวนผู้ป่วยในขณะนี้มาจากสถานะเตียงที่ส่งทุกประมาณ 30 นาที</p></div>
-    <div><h3>หมายเหตุ</h3><p>อัตราครองเตียงคิดจาก 30 เตียงผู้ป่วยใน · ข้อมูลบางวันในอดีตไม่ครบ ดูรายละเอียดได้ในตาราง “ความครบถ้วนของข้อมูล” ในแดชบอร์ดเต็ม</p></div>
+    <div><h3>หมายเหตุ</h3><p>อัตราครองเตียงคิดจาก 30 เตียงผู้ป่วยใน · ข้อมูลบางวันในอดีตไม่ครบ ดูรายละเอียดได้ในตาราง “ความครบถ้วนของข้อมูล” ท้ายหน้าของแต่ละแผนก</p></div>
   </section>
   <footer id="foot">โรงพยาบาลหนองพอก · ข้อมูลเพื่อการบริหารและติดตามการให้บริการ</footer>
 </main>
 <div id="tip"></div>
-<script src="assets/js/landing.js?v=1"></script>
+<script src="assets/js/landing.js?v=2"></script>
 </body>
 </html>

@@ -1,0 +1,25 @@
+  <section class="grid" id="p-ipd">
+    <article class="card c6" style="--c: var(--s5)">
+      <h2><span class="tag"></span>ผู้ป่วยคงพยาบาลสิ้นวัน (IPD 30 เตียง)</h2>
+      <p class="note" id="occNote"></p>
+      <div class="legend"><span><i class="line" style="background:var(--s1)"></i>คงพยาบาลสิ้นวัน (ราย)</span><span><i class="box"></i>ช่วงที่เลือก</span></div>
+      <div class="chart" id="occLine"></div>
+    </article>
+    <article class="card c6" style="--c: var(--s5)">
+      <h2><span class="tag"></span>รับใหม่และจำหน่ายรายวัน</h2>
+      <p class="note" id="ipdNote"></p>
+      <div class="legend"><span><i class="line" style="background:var(--s1)"></i>รับใหม่</span><span><i class="line" style="background:var(--s2)"></i>จำหน่าย</span><span><i class="box"></i>ช่วงที่เลือก</span></div>
+      <div class="chart" id="ipdLine"></div>
+    </article>
+    <article class="card c6" style="--c: var(--s5)">
+      <h2><span class="tag"></span>หอผู้ป่วย</h2>
+      <p class="note">รวมในช่วงที่เลือก · คงพยาบาลเฉลี่ยต่อวันที่มีข้อมูล</p>
+      <div class="scroll" id="wardsBox"><table class="t" id="wards"></table></div>
+    </article>
+    <article class="card c6" style="--c: var(--s6)">
+      <h2><span class="tag"></span>การส่งต่อผู้ป่วย (ทั้งโรงพยาบาล)</h2>
+      <p class="note">จำนวนผู้ป่วยแยกทิศทางและปลายทาง</p>
+      <div class="chart" id="refer"></div>
+    </article>
+    <article class="card"><details><summary>ตารางผู้ป่วยในรายวัน</summary><div class="scroll" style="margin-top:10px"><table class="t" id="ipdTable"></table></div></details></article>
+  </section>

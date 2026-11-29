@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{NAME}} · โรงพยาบาลหนองพอก</title>
+<meta name="description" content="{{NAME}} โรงพยาบาลหนองพอก: {{DESC}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/base.css?v={{V}}">
+<link rel="stylesheet" href="assets/css/dashboard.css?v={{V}}">
+</head>
+<body data-page="{{KEY}}">
+{{NAV}}
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1>{{NAME}}</h1>
+      <div class="sub">โรงพยาบาลหนองพอก · ดึงข้อมูลเมื่อ <span id="fetched">…</span> <span class="badge" id="srcBadge">กำลังโหลดข้อมูลจาก API…</span></div>
+      <p class="lede" id="lede">{{DESC}}</p>
+    </div>
+    <div class="hero-btns"><button class="toggle" id="reloadBtn" type="button">โหลดข้อมูลใหม่</button><button class="toggle" id="themeBtn" type="button">สลับโหมดสว่าง/มืด</button></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="kpis" id="kpis"></section>
+
+  <section class="controls" id="controls" aria-label="เลือกช่วงวันที่">
+    <div class="seg" id="presets"></div>
+    <div class="range">
+      <label for="dStart">ตั้งแต่</label><input type="date" id="dStart">
+      <label for="dEnd">ถึง</label><input type="date" id="dEnd">
+    </div>
+    <div class="showing" id="showing"></div>
+  </section>
+  <div class="banner" id="banner" hidden></div>
+
+{{PANEL}}
+{{COMPLETENESS}}
+  <p class="foot" id="foot"></p>
+</main>
+<div id="tip"></div>
+<script src="assets/js/dashboard.js?v={{V}}"></script>
+</body>
+</html>

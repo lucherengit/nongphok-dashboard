@@ -5,25 +5,39 @@
 
 | หน้า | ไฟล์ |
 |---|---|
-| หน้าแรก: สรุปทุกแผนก | `index.html` |
-| แดชบอร์ดเต็ม 7 แท็บ (ผู้ป่วยนอก ห้องฉุกเฉิน ทันตกรรม ผู้ป่วยใน ไตเทียม แพทย์แผนไทย กายภาพบำบัด) | `dashboard.html` |
+| ภาพรวม: สรุปทุกแผนก | `index.html` |
+| ผู้ป่วยนอก | `opd.html` |
+| ห้องฉุกเฉิน | `er.html` |
+| ทันตกรรม | `dental.html` |
+| ผู้ป่วยใน | `ipd.html` |
+| ไตเทียม | `dialysis.html` |
+| แพทย์แผนไทย | `thai-medicine.html` |
+| กายภาพบำบัด | `physio.html` |
 
-เปิดแท็บของแผนกได้ตรงจากลิงก์: `dashboard.html#opd` `#er` `#dn` `#ipd` `#hd` `#ttm` `#pt`
+`dashboard.html` เป็นหน้าส่งต่อสำหรับลิงก์เดิม (`dashboard.html#er` → `er.html`)
+ช่วงวันที่ที่เลือกจะจำไว้และใช้ต่อทุกหน้าแผนก
 
 ## โครงสร้าง
 
 ```
-index.html, dashboard.html   โครงหน้าเว็บ
-assets/css/base.css          ธีม สี ฟอนต์ ที่ใช้ร่วมกัน
-assets/css/landing.css       สไตล์หน้าแรก
-assets/css/dashboard.css     สไตล์แดชบอร์ด
-assets/js/landing.js         โหลดข้อมูลและวาดหน้าแรก
-assets/js/dashboard.js       โหลดข้อมูล คำนวณ และวาดกราฟทุกแท็บ
+index.html                   หน้าภาพรวม (แก้ได้โดยตรง เมนูด้านบนสร้างโดย build_pages.py)
+opd.html, er.html, ...       หน้าแผนก: สร้างจาก templates/ ห้ามแก้ตรง ให้แก้ template แล้วรัน build
+templates/department.html    โครงหน้าแผนก (หัวหน้า การ์ดตัวเลข ตัวเลือกช่วงวันที่)
+templates/panels/*.html      เนื้อหาเฉพาะแผนก (service.html ใช้กับไตเทียม แผนไทย กายภาพ)
+templates/completeness.html  ตารางความครบถ้วนของข้อมูล
+assets/css/base.css          ธีม สี ฟอนต์ เมนูด้านบน ที่ใช้ร่วมกัน
+assets/css/landing.css       สไตล์หน้าภาพรวม
+assets/css/dashboard.css     สไตล์หน้าแผนก
+assets/js/landing.js         โหลดข้อมูลและวาดหน้าภาพรวม
+assets/js/dashboard.js       โหลดข้อมูล (เฉพาะที่แผนกนั้นใช้) คำนวณ และวาดกราฟ ตาม <body data-page="...">
 data/snapshot.json           ข้อมูลสำรอง 90 วัน ใช้เมื่อเชื่อมต่อ API ไม่ได้
 data/history/YYYY-MM.json    ข้อมูลรายวันสะสม (เก็บเกิน 90 วันที่ API ให้)
-tools/update_snapshot.py     สคริปต์ดึงข้อมูลมาเขียน data/
-.github/workflows/           งานดึงข้อมูลบน GitHub (ปิดอัตโนมัติไว้ เพราะเซิร์ฟเวอร์ GitHub เชื่อมต่อ API ไม่ได้)
+tools/build_pages.py         สร้างหน้าแผนกจาก templates/ และใส่เมนู + เลขเวอร์ชันไฟล์
+tools/update_snapshot.py     ดึงข้อมูลมาเขียน data/
+tools/setup_vps.sh, daily_update.sh   ติดตั้งและอัปเดตข้อมูลรายวันบน VPS
 ```
+
+หลังแก้ template, CSS หรือ JS ให้เพิ่ม `VERSION` ใน `tools/build_pages.py` แล้วรัน `python3 tools/build_pages.py`
 
 ## แก้ไขและทดสอบในเครื่อง
 
@@ -55,4 +69,4 @@ python3 tools/update_snapshot.py --archive   # อัปเดตข้อมู
 3. ใส่ Cron Job (`tools/daily_update.sh` ทุกวัน 08:45 น.) และบรรทัด Vhost ตามที่สคริปต์แสดง แล้วออกใบรับรอง Let's Encrypt
 4. log ของงานรายวันอยู่ที่ `~/logs/nongphok-update.log`
 
-เมื่อแก้ CSS/JS ให้เพิ่มเลข `?v=` ในไฟล์ HTML (เช่น `?v=1` → `?v=2`) เพื่อให้เบราว์เซอร์โหลดไฟล์ใหม่
+เมื่อแก้ CSS/JS ให้เพิ่ม `VERSION` ใน `tools/build_pages.py` แล้วรันใหม่ เพื่อให้เบราว์เซอร์โหลดไฟล์ใหม่
